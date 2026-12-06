@@ -246,9 +246,21 @@ PINS = [(62.0, 28.9), (34.3, 31.5), (56.3, 26.5), (12.45, 41.9),
         (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
         (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (95.0, -35.0),
         (29.0, 2.0)]
-PIN_NUDGE = {1: (8, -9), 2: (-11, 11), 3: (-13, 2),
-             5: (4, -3), 6: (10, -6), 7: (-6, 3), 8: (-10, -6),
-             9: (8, -6), 10: (-6, 6), 11: (-4, -2)}
+PIN_NUDGE = {5: (6, -8), 6: (10, 8), 7: (5, 8), 8: (-14, -10),
+             10: (10, -3), 12: (-8, 8), 13: (6, 4), 14: (3, 7),
+             15: (3, -8), 16: (-10, -8), 18: (13, -5), 19: (5, -11),
+             20: (6, 10), 21: (12, 2), 22: (-17, 2), 23: (-11, 8),
+             25: (-4, -14), 27: (-8, -6), 31: (12, -6), 33: (-8, -12)}
+# lon, lat for the 20 index stories, in their numbered order
+# (14-33, the status-sorted order of DUMMY_INDEX): every index
+# story now gets a map pin too (Ardi's order)
+INDEX_COORDS = [(174.8, -41.3), (77.6, 34.2), (145.0, -37.8),
+                (28.0, -26.2), (77.2, 28.6), (150.1, -36.2),
+                (144.6, -38.1), (151.2, -33.9), (138.6, -34.9),
+                (149.1, -35.3), (54.4, 24.5), (35.9, 56.9),
+                (-77.0, 38.9), (125.8, 39.0), (50.8, 26.0),
+                (51.5, 25.3), (12.5, 41.9), (30.5, 50.4),
+                (34.3, 31.5), (-80.4, -1.0)]
 def chip_tag(cv, x, y, word, size=9):
     f = F(HEAVY, size)
     wdt = tw(f, word) + 8
@@ -814,20 +826,99 @@ def draw_map(cv, x, y, wdt, hgt, dark=False):
         for c in range(c0, c1 + 1):
             cx, cy = x + (c + 0.5) * cw_, y + (row + 0.5) * ch_
             d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
+
+    def proj(lon, lat):
+        return (x + (lon + 180) / 360 * wdt,
+                y + (78 - lat) / 132 * hgt)
+    # all 33 stories: cards 1-13, then the index stories 14-33 in
+    # their numbered order (Ardi: every index item joins the map)
+    pts = {}
     for i, (lon, lat) in enumerate(PINS):
-        num = i + 1
-        px = x + (lon + 180) / 360 * wdt
-        py = y + (78 - lat) / 132 * hgt
+        pts[i + 1] = (lon, lat, DUMMY_CARDS[i][6])
+    for i, (lon, lat) in enumerate(INDEX_COORDS):
+        pts[i + 14] = (lon, lat, DUMMY_INDEX[i][3])
+    merged = {1, 2, 3, 4, 9, 24, 28, 29, 30, 32}
+    pol = "#ffffff" if dark else CREAM
+    for num in sorted(pts):
+        if num in merged:
+            continue
+        lon, lat, chip = pts[num]
+        px, py = proj(lon, lat)
         dx, dy = PIN_NUDGE.get(num, (0, 0))
         px, py = px + dx, py + dy
-        # pin colour = the card's status colour (Ardi's order,
-        # matching the number discs); white numeral on every pin
-        pfill = CHIP_COLORS[DUMMY_CARDS[i][6]]
-        pol = "#ffffff" if dark else CREAM
-        d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=pfill,
-                  outline=pol, width=1)
-        cv.text((px, py + 1), str(num), F(HEAVY, 8), "#ffffff", what="pin",
+        d.ellipse([px - 6, py - 6, px + 6, py + 6],
+                  fill=CHIP_COLORS[chip], outline=pol, width=1)
+        cv.text((px, py + 1), str(num), F(HEAVY, 8), "#ffffff",
+                what="pin", anchor="mm")
+    # pins that stack share one navy pill with the combined
+    # numbers in brackets (Ardi): Gaza/Beirut (2,9,32), Rome
+    # (4,30), and the Gulf cluster (1,3,24,28,29)
+    pills = [((2, 9, 32), (34.7, 32.3), (0, 0)),
+             ((4, 30), (12.5, 41.9), (-6, -5)),
+             ((1, 3, 24, 28, 29), (55.0, 26.2), (3, 9))]
+    for nums, (lon, lat), (dx, dy) in pills:
+        px, py = proj(lon, lat)
+        px, py = px + dx, py + dy
+        label = "(" + ",".join(str(n) for n in nums) + ")"
+        f = F(HEAVY, 8)
+        pw_ = tw(f, label) + 10
+        d.rounded_rectangle([px - pw_ / 2, py - 6.5, px + pw_ / 2,
+                             py + 6.5], radius=6, fill=NAVY,
+                            outline=pol, width=1)
+        cv.text((px, py + 1), label, f, "#ffffff", what="pill",
                 anchor="mm")
+
+def draw_zoom_inset(cv, top):
+    # MIDDLE EAST ZOOM inset (Ardi, modelled on the leader's
+    # example): the Gulf-Levant cluster enlarged in a small box.
+    # It sits at the map panel's bottom-left: the panel's right
+    # side is where the Australia pins themselves live. Inside
+    # the zoom the stack resolves: only the two Gaza stories,
+    # the same point even zoomed, keep a combined (2,32) pill.
+    d = cv.d
+    x0, y0 = MARGIN + 4, top + 100
+    x1, y1 = MARGIN + 118, top + 156
+    d.rectangle([x0, y0, x1, y1], fill="#ffffff", outline="#7a7263")
+    d.rectangle([x0, y0, x1, y0 + 11], fill=NAVY)
+    cv.text((x0 + 6, y0 + 2), "MIDDLE EAST ZOOM", F(SANSB, 9), GOLD,
+            what="zoomlabel")
+    ix, iy = x0 + 3, y0 + 13
+    iw, ih = (x1 - x0 - 6), (y1 - y0 - 15)
+
+    def zp(lon, lat):
+        return (ix + (lon - 27) / 40 * iw, iy + (43 - lat) / 24 * ih)
+    for row, c0, c1 in LAND_SPANS:
+        for c in range(c0, c1 + 1):
+            lon_c = -180 + (c + 0.5) * 6
+            lat_c = 78 - (row + 0.5) * 5.5
+            if 27 <= lon_c <= 67 and 19 <= lat_c <= 43:
+                cx, cy = zp(lon_c, lat_c)
+                d.ellipse([cx - 1.3, cy - 1.3, cx + 1.3, cy + 1.3],
+                          fill="#4a453c")
+    # (num, lon, lat, status, nudge) - the eight Middle East
+    # stories: cards 1, 2, 3, 9 and index 24, 28, 29, 32
+    items = [(1, 62.0, 28.9, "CONFIRMED", (4, 3)),
+             (3, 56.3, 26.5, "CLAIM", (9, -8)),
+             (9, 35.5, 33.9, "CONFIRMED", (13, -8)),
+             (24, 54.4, 24.5, "CONFIRMED", (5, -7)),
+             (28, 50.8, 26.0, "REPORTED", (-7, -6)),
+             (29, 51.5, 25.3, "REPORTED", (2, 4))]
+    for num, lon, lat, chip, (dx, dy) in items:
+        zx, zy = zp(lon, lat)
+        zx, zy = zx + dx, zy + dy
+        d.ellipse([zx - 4, zy - 4, zx + 4, zy + 4],
+                  fill=CHIP_COLORS[chip], outline="#ffffff", width=1)
+        cv.text((zx, zy + 1), str(num), F(HEAVY, 7), "#ffffff",
+                what="zoopin", anchor="mm")
+    gx, gy = zp(34.3, 31.5)
+    gx, gy = gx - 3, gy - 1
+    f = F(HEAVY, 7)
+    label = "(2,32)"
+    pw_ = tw(f, label) + 8
+    d.rounded_rectangle([gx - pw_ / 2, gy - 6, gx + pw_ / 2, gy + 6],
+                        radius=5, fill=NAVY, outline="#ffffff", width=1)
+    cv.text((gx, gy + 1), label, f, "#ffffff", what="zoompill",
+            anchor="mm")
 
 def bottom_block(cv, y, box_h):
     d = cv.d
@@ -838,7 +929,8 @@ def bottom_block(cv, y, box_h):
     cv.text((32, y + 6), "THE DAY ON THE MAP", F(SANSB, 12), CREAM,
             what="maptitle")
     draw_map(cv, 32, y + 30, 228, box_h - 52, dark=True)
-    cv.text((32, y + box_h - 18), "Pins match stories 1-13 - 9 regions",
+    draw_zoom_inset(cv, y)
+    cv.text((32, y + box_h - 18), "Pins match stories 1-33 - 9 regions",
             F(SANSB, 10), MUTED, what="mapcap")
     # index panel: white box, navy title strip on top
     d.rectangle([276, y, W - MARGIN, y + box_h], fill="#ffffff",
@@ -902,19 +994,26 @@ def footer(cv):
     # the label in red, then the day's excluded date traps with
     # their real dates - filled with real traps in the content phase
     lab = "DATE CHECK - NOT 6 DECEMBER: "
-    traps = ("Fort Hood execution (5 Dec) - Fujian tunnel fire (5 Dec) - "
-             "German embassy hit, Kyiv (2 Dec) - Bolton sentenced (4 Dec)")
-    if MARGIN + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN:
+    # two more verified Saturday traps added at Ardi's order
+    # (Chelsea 3-0 and Inter 4-4, both played Sat 5 Dec and cut
+    # from the index in the v2 audit for exactly that reason);
+    # the older labels are compressed so the line still fits
+    traps = ("Fort Hood (5 Dec) - Fujian fire (5 Dec) - "
+             "German embassy, Kyiv (2 Dec) - Bolton sentenced (4 Dec) - "
+             "Chelsea 3-0 (5 Dec) - Inter 4-4 (5 Dec)")
+    if MARGIN + 8 + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN - 8:
         raise SystemExit("date check line too wide")
-    # the DATE CHECK line sits in its own red box (Ardi's order),
-    # the box widened so the text never touches its lines (Ardi)
+    # the DATE CHECK line sits in its own red box (Ardi's order):
+    # pale pink fill, near white (Ardi), and the box's left and
+    # right edges aligned straight with the panels above it
+    # (x = MARGIN .. W - MARGIN, Ardi)
     total_w = tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps)
-    d.rectangle([MARGIN - 8, fy + 2, MARGIN + total_w + 8, fy + 21],
-                outline=ACCENT, width=2)
-    cv.text((MARGIN, fy + 6), lab, F(SANSB, 11), ACCENT,
+    d.rectangle([MARGIN, fy + 2, W - MARGIN, fy + 21],
+                fill="#fdeeee", outline=ACCENT, width=2)
+    cv.text((MARGIN + 8, fy + 6), lab, F(SANSB, 11), ACCENT,
             what="datecheck", band=True)
-    cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 6), traps, F(SANS, 11),
-            NAVY, what="datecheck list", band=True)
+    cv.text((MARGIN + 8 + tw(F(SANSB, 11), lab), fy + 6), traps,
+            F(SANS, 11), NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
             ("REPORTED", "one outlet"), ("CLAIM", "one side's claim")]
     x = MARGIN
