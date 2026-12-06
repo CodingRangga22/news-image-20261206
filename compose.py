@@ -170,15 +170,21 @@ DUMMY_INDEX = [
     ("Melbourne", "Niemann wins Australian Open in play-off", "ABC", "OFFICIAL"),
     ("South Africa", "Transnet force majeure after cyber hit", "Reuters", "OFFICIAL"),
     ("New Delhi", "Rahul named ODI vice-captain", "PTI", "OFFICIAL"),
+    ("Narooma", "Surfer killed by shark off NSW coast", "Reuters", "CONFIRMED"),
+    ("Bellarine", "Two dead as charter boat capsizes", "ABC", "CONFIRMED"),
     ("Sydney", "Thousands mark a year since Bondi attack", "BBC", "CONFIRMED"),
+    ("Adelaide", "Heatwave pushes state to mid-40s", "Guardian", "CONFIRMED"),
     ("Canberra", "Meta cut 1.5m underage accounts", "ABC", "CONFIRMED"),
+    ("Tver", "Ukraine drones strike factory in Russia", "Reuters", "REPORTED"),
     ("Washington", "Schumer to retire in 2028, NYT says", "Reuters", "REPORTED"),
     ("Pyongyang", "Kim hails biggest year with China", "Reuters", "REPORTED"),
     ("Gulf", "Gulf markets slip on Houthi clashes", "Reuters", "REPORTED"),
+    ("Doha", "Guterres: Israel prolongs instability", "TBS", "REPORTED"),
     ("Rome", "Meloni and Le Pen meet to mend ties", "Reuters", "REPORTED"),
     ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
     ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
     ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
+    ("Abu Dhabi", "Dunne first Irish F2 champion", "IANS", "REPORTED"),
 ]
 LAND_SPANS = [
     (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
@@ -773,7 +779,7 @@ def bottom_block(cv, y, box_h):
     d.rectangle([338, y, W - MARGIN, y + 24], fill=NAVY)
     cv.text((350, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
             CREAM, what="brieftitle")
-    note = "14 MORE STORIES - ALL SOURCED"
+    note = "20 MORE STORIES - ALL SOURCED"
     cv.text((W - MARGIN - 12 - tw(F(SANSB, 12), note), y + 6), note,
             F(SANSB, 12), GOLD, what="briefnote")
     # divider line between the two index columns (Ardi's order),
