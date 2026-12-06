@@ -271,7 +271,7 @@ def masthead(cv):
     # coverage proof beside the date (Ardi's orders 22:44-22:48 WIB):
     # the three counts BIGGER, inside one bordered box where the old
     # red box stood; big number with its caption below it
-    d.rectangle([690, 34, W - MARGIN, 94], outline=ACCENT, width=2)
+    d.rectangle([690, 34, W - MARGIN, 94], outline=ACCENT, width=4)
     for cx, num, cap in ((742, "33", "DATED STORIES"),
                          (845, "9", "REGIONS"),
                          (948, "13", "DRAWN SCENES")):
@@ -862,12 +862,16 @@ def footer(cv):
     # the label in red, then the day's excluded date traps with
     # their real dates - filled with real traps in the content phase
     lab = "DATE CHECK - NOT 6 DECEMBER: "
-    cv.text((MARGIN, fy + 3), lab, F(SANSB, 11), ACCENT,
-            what="datecheck", band=True)
     traps = ("Fort Hood execution (5 Dec) - Fujian tunnel fire (5 Dec) - "
              "German embassy hit, Kyiv (2 Dec) - Bolton sentenced (4 Dec)")
     if MARGIN + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN:
         raise SystemExit("date check line too wide")
+    # the DATE CHECK line sits in its own red box (Ardi's order)
+    total_w = tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps)
+    d.rectangle([MARGIN - 6, fy + 1, MARGIN + total_w + 6, fy + 15],
+                outline=ACCENT, width=2)
+    cv.text((MARGIN, fy + 3), lab, F(SANSB, 11), ACCENT,
+            what="datecheck", band=True)
     cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 3), traps, F(SANS, 11),
             NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
