@@ -1109,7 +1109,7 @@ def footer(cv):
     traps = ("Fort Hood (5 Dec) - Fujian fire (5 Dec) - "
              "German embassy, Kyiv (2 Dec) - Bolton sentenced (4 Dec) - "
              "Chelsea 3-0 (5 Dec) - Inter 4-4 (5 Dec)")
-    if MARGIN + 8 + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN - 8:
+    if MARGIN + 8 + tw(F(SANSB, 11), lab) + tw(F(SANSB, 11), traps) > W - MARGIN - 8:
         raise SystemExit("date check line too wide")
     # the DATE CHECK line sits in its own red box (Ardi's order):
     # pale pink fill, near white (Ardi), and the box's left and
@@ -1121,16 +1121,16 @@ def footer(cv):
     cv.text((MARGIN + 8, fy + 6), lab, F(SANSB, 11), ACCENT,
             what="datecheck", band=True)
     cv.text((MARGIN + 8 + tw(F(SANSB, 11), lab), fy + 6), traps,
-            F(SANS, 11), NAVY, what="datecheck list", band=True)
+            F(SANSB, 11), NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
             ("REPORTED", "one outlet"), ("CLAIM", "one side's claim")]
     x = MARGIN
     ly = fy + 27
     for word, dfn in defs:
         x += chip_tag(cv, x, ly, word, size=9) + 6
-        cv.text((x, ly + 1), "= " + dfn, F(SANS, 11), NAVY, what="legend",
-                band=True)
-        x += tw(F(SANS, 11), "= " + dfn) + 22
+        cv.text((x, ly + 1), "= " + dfn, F(SANSB, 11), NAVY,
+                what="legend", band=True)
+        x += tw(F(SANSB, 11), "= " + dfn) + 22
 
 def build(plan, out):
     cv = Canvas()
