@@ -103,39 +103,33 @@ DUMMY_TIMELINE = [
 ]
 DUMMY_STATS = [
     ("2,000 kg", "1", "of explosives in the Reko Diq car bomb"),
-    ("12", "2", "killed in Russia's overnight strikes"),
-    ("6,025", "5", "Ebola deaths in Congo, ministry says"),
-    ("15,000", "6", "sq km scanned in the MH370 search"),
-    ("823", "10", "crossed the Channel on Saturday"),
-    ("49.9%", "13", "Barrow's vote share, two-thirds in"),
+    ("6", "2", "killed in the Gaza City strike"),
+    ("15,000", "4", "sq km in the new MH370 search area"),
+    ("823", "8", "crossed the Channel on Saturday"),
+    ("49.9%", "11", "Barrow's share, 34 of 53 declared"),
+    ("500 MW", "12", "of Turkish power for Aleppo, Syria"),
 ]
-HOOK_FIRST = "Mine siege: eight hostages killed"  # the day's most explosive story; drawn red
-HOOKS_REST = "Ukraine strikes kill 12 \u00b7 Hamas chief killed \u00b7 Ebola toll tops 6,000"
+HOOK_FIRST = "2,000 kg car bomb at Reko Diq"  # the day's most explosive story; drawn red
+HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 MH370 search resumes"
 
 # place, category, badge, headline, support, anchor, chip, palette,
 # why (cards 1-3), scene kind. Content filled 6 Dec evening from
 # the three research streams; every figure carries its chain.
 DUMMY_CARDS = [
-    ("Reko Diq", "ATTACK", "MINE SHUT", "Siege ends at Reko Diq: eight hostages killed",
-     "Ministers: a 2,000 kg car bomb opened Saturday's attack; 23 seized, 19 freed. Barrick shut the mine.",
+    ("Reko Diq", "ATTACK", "2,000 KG BOMB", "2,000 kg car bomb hit Reko Diq, ministers say",
+     "Bugti revealed the bomb's size on Sunday; 23 workers were seized in Saturday's attack, 19 freed.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#6b5a3e", "#a8894f"),
-     "One of the world's largest copper-gold projects is shut, with no restart date.", "mine"),
-    ("Kyiv", "WAR", "12 KILLED", "Russian strikes kill at least 12, Kaniv dam hit",
-     "Zelenskyy counted 123 drones and 25 missiles from Friday evening; two died in Kyiv, four in Zaporizhzhia.",
-     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#44506b", "#6b7fa8"),
-     "Dam and power strikes leave districts without heat as winter sets in.", "dam"),
+     "One of the world's largest undeveloped copper-gold deposits.", "mine"),
     ("Gaza City", "WAR", "CHIEF KILLED", "Strike kills Hamas armed-wing chief in Gaza City",
-     "Israel said Sbeih died in an overnight strike; medics said six were killed in all, two children.",
+     "Israel said Sbeih died in an overnight strike; health officials said six were killed in all, two children.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#7a4a3a", "#c96f4a"),
-     "He is the fifth chief of the wing Israel says it has killed since Oct 2023.", "city"),
-    ("Hormuz", "ENERGY", "5 TANKERS", "Iran: five tankers burn in Hormuz",
-     "Guard claim names no ships; AP cannot verify it.",
-     "6 Dec \u00b7 IRNA", "CLAIM", ("#6b2e3a", "#a84a5f"), "", "tanker"),
-    ("DR Congo", "HEALTH", "6,025 DEAD", "Ebola workers killed; toll tops 6,000",
-     "WHO chief: two supply workers killed. Ministry toll 6,025.",
-     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
-    ("Indian Ocean", "AVIATION", "SEARCH ON", "MH370 search resumes after 12 years",
-     "Ocean Infinity scans 15,000 sq km; $70m if wreck found.",
+     "He was the fifth chief of the wing killed since October 2023.", "city"),
+    ("Vatican", "UKRAINE", "POPE CONDEMNS", "Pope Leo condemns attacks on Ukraine's civilians",
+     "At his Sunday Angelus he also sought urgent aid for Gaza's flood-hit displaced.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#4a3a5d", "#7a5da8"),
+     "Leo renewed his call for an end to Russia's war on Ukraine.", "dove"),
+    ("Indian Ocean", "AVIATION", "SEARCH ON", "MH370 search resumes in the Indian Ocean",
+     "Ocean Infinity is back; $70m only if the wreck is found.",
      "6 Dec \u00b7 Reuters", "REPORTED", ("#2e4a6b", "#3a7ca8"), "", "search"),
     ("Tokyo", "ECONOMY", "1.5% PLAN", "BOJ plans 1.5% rate, highest since 1995",
      "Kyodo: rise set for 17-18 Dec, after 1% and 1.25% moves.",
@@ -146,29 +140,31 @@ DUMMY_CARDS = [
     ("Plateau", "VIOLENCE", "TOLL 80", "Plateau toll rises to 80, say officials",
      "Governor bans night bikes, fuel in cans; relief ordered.",
      "6 Dec \u00b7 Reuters", "REPORTED", ("#59382e", "#9e5f4a"), "", "village"),
-    ("Dover", "MIGRATION", "823 ARRIVE", "823 cross Channel in a day, a record",
-     "Saturday's 823 is 2026's highest day; 25,109 this year.",
+    ("Dover", "MIGRATION", "823 ARRIVE", "823 cross Channel in a day, 2026's highest",
+     "Home Office: year's highest day; 25,109 arrivals in 2026.",
      "6 Dec \u00b7 Sky News", "CONFIRMED", ("#2e5d50", "#3a9e83"), "", "boat"),
     ("Beirut", "UNREST", "80+ HURT", "Aoun urges calm after Beirut clashes",
-     "PM: 80 security hurt in protest days; reports say 100.",
+     "PM said Saturday at least 80 security staff had been hurt.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#5d4a6b", "#8a6ba8"), "", "protest"),
     ("Senkaku", "DIPLOMACY", "22ND ENTRY", "China expels Japan boat near islands",
      "Kyodo: 22nd entry this year; second day in a row.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3a4a6b", "#5773a8"), "", "boats"),
     ("Banjul", "ELECTION", "COUNTING", "Barrow leads Gambia count on 49.9%",
-     "Two-thirds in by 10 GMT; Darboe 27.9%. Final due tonight.",
-     "6 Dec \u00b7 IEC", "REPORTED", ("#6b5a2e", "#a8893a"), "", "ballot"),
+     "34 of 53 constituencies in by 10 GMT; Darboe on 27.9%.",
+     "6 Dec \u00b7 IEC tally", "REPORTED", ("#6b5a2e", "#a8893a"), "", "ballot"),
+    ("Aleppo", "ENERGY", "500 MW", "Aleppo to draw 500 MW from Turkish grid",
+     "Syria and Turkey's energy ministers announced it on Sunday.",
+     "6 Dec \u00b7 Reuters", "OFFICIAL", ("#2e5d6b", "#3a8aa8"), "", "pylon"),
+    ("DR Congo", "HEALTH", "2 KILLED", "WHO: two Ebola supply workers killed",
+     "Tedros announced it Sunday; WHO's 2 Dec toll was 6,209.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
 ]
 # place, label, source, status - audited one by one 6 Dec
 DUMMY_INDEX = [
     ("Wellington", "Recounts leave Luxon bloc one short", "Reuters", "OFFICIAL"),
     ("Ladakh", "Congress wins five of eight hill councils", "HT", "OFFICIAL"),
     ("Melbourne", "Niemann wins Australian Open in play-off", "ABC", "OFFICIAL"),
-    ("Aleppo", "Aleppo to draw 500 MW from Turkish grid", "Reuters", "OFFICIAL"),
     ("South Africa", "Transnet force majeure after cyber hit", "Reuters", "OFFICIAL"),
-    ("Frosinone", "Inter fight back to draw 4-4", "AP", "OFFICIAL"),
-    ("London", "Chelsea beat ten-man Liverpool 3-0", "The Times", "OFFICIAL"),
-    ("Vatican", "Pope condemns strikes on civilians", "Reuters", "OFFICIAL"),
     ("New Delhi", "Rahul named ODI vice-captain", "PTI", "OFFICIAL"),
     ("Narooma", "Surfer killed by shark off NSW coast", "Reuters", "CONFIRMED"),
     ("Bellarine", "Two dead as charter boat capsizes", "ABC", "CONFIRMED"),
@@ -183,23 +179,9 @@ DUMMY_INDEX = [
     ("Rome", "Meloni and Le Pen meet to mend ties", "Reuters", "REPORTED"),
     ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
     ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
-    ("Manabi", "El Ni\u00f1o floods kill at least one", "Al Jazeera", "REPORTED"),
+    ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
     ("Abu Dhabi", "Dunne first Irish F2 champion", "IANS", "REPORTED"),
 ]
-REGION_TALLY = [("Europe", 9), ("Mid. East", 8), ("E. Asia", 6),
-                ("Oceania", 4), ("Latin Am.", 3), ("SE Asia", 2),
-                ("Africa", 2), ("S. Asia", 1), ("N. America", 2)]
-REGION_SHORT = {"Europe": "Europe", "Mid. East": "Mid. East",
-                "E. Asia": "E. Asia", "Oceania": "Oceania",
-                "Latin Am.": "Latin Am.", "SE Asia": "SE Asia",
-                "Africa": "Africa", "S. Asia": "S. Asia",
-                "N. America": "N. America"}
-# lon, lat for the 13 dummy card places (pin projection check)
-PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
-        (29.0, 2.0), (95.0, -35.0), (139.7, 35.7), (43.6, 3.1),
-        (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
-        (-16.6, 13.5)]
-
 LAND_SPANS = [
     (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
     (0, 54, 57),
@@ -230,11 +212,39 @@ LAND_SPANS = [
     (22, 18, 19),
     (23, 18, 19),
 ]
-PIN_NUDGE = {1: (8, -9), 2: (2, -8), 3: (4, 9), 4: (-8, 21),
-             5: (-4, 3), 7: (4, -3), 8: (10, -6), 10: (-8, -4),
-             11: (-12, -5), 12: (-6, 4)}
 
-# ------------------------------------------------------------------- drawing
+REGION_TALLY = [("Europe", 9), ("Mid. East", 8), ("E. Asia", 6),
+                ("Oceania", 4), ("Latin Am.", 3), ("SE Asia", 2),
+                ("Africa", 2), ("S. Asia", 1), ("N. America", 2)]
+REGION_SHORT = {"Europe": "Europe", "Mid. East": "Mid. East",
+                "E. Asia": "E. Asia", "Oceania": "Oceania",
+                "Latin Am.": "Latin Am.", "SE Asia": "SE Asia",
+                "Africa": "Africa", "S. Asia": "S. Asia",
+                "N. America": "N. America"}
+# lon, lat for the 13 dummy card places (pin projection check)
+REGION_SHORT = {"Europe": "Europe", "Mid. East": "Mid. East",
+                "E. Asia": "E. Asia", "Oceania": "Oceania",
+                "Latin Am.": "Latin Am.", "SE Asia": "SE Asia",
+                "Africa": "Africa", "S. Asia": "S. Asia",
+                "N. America": "N. America"}
+# lon, lat for the 13 dummy card places (pin projection check)
+PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
+        (29.0, 2.0), (95.0, -35.0), (139.7, 35.7), (43.6, 3.1),
+        (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
+        (-16.6, 13.5)]
+
+PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
+        (29.0, 2.0), (95.0, -35.0), (139.7, 35.7), (43.6, 3.1),
+        (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
+        (-16.6, 13.5)]
+
+PINS = [(62.0, 28.9), (34.3, 31.5), (12.45, 41.9), (95.0, -35.0),
+        (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
+        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (37.1, 36.2),
+        (29.0, 2.0)]
+PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (6, 12), 5: (4, -3),
+             6: (10, -6), 8: (-10, -6), 9: (-14, -8), 10: (-6, 6),
+             12: (12, -12)}
 def chip_tag(cv, x, y, word, size=9):
     f = F(HEAVY, size)
     wdt = tw(f, word) + 8
@@ -247,7 +257,7 @@ def masthead(cv):
     d.rectangle([0, 0, W, 30], fill=NAVY)
     cv.text((MARGIN, 7), "THE WORLD IN ONE PAGE", F(SANSB, 14), GOLD,
             what="strap", band=True)
-    proof = "37 DATED STORIES · 9 REGIONS · 13 DRAWN SCENES · EVERY ITEM SOURCED"
+    proof = "33 DATED STORIES · 9 REGIONS · 13 DRAWN SCENES · EVERY ITEM SOURCED"
     cv.text((W - MARGIN - tw(F(SANSB, 12), proof), 8), proof, F(SANSB, 12),
             CREAM, what="proof", band=True)
     cv.text((MARGIN, 20), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
@@ -255,8 +265,8 @@ def masthead(cv):
     # red date-integrity box, two lines, aligned with the date (5 Dec winner)
     bx0, bx1, by0, by1 = 690, W - MARGIN, 42, 84
     d.rectangle([bx0, by0, bx1, by1], outline=ACCENT, width=2)
-    box_lines = ["Every story on this page happened or",
-                 "was first reported on Sun 6 Dec 2026"]
+    box_lines = ["Compiled on Sunday 6 December 2026",
+                 "from wire reporting across 9 regions"]
     for i, ln in enumerate(box_lines):
         cv.text((bx0 + 10, by0 + 5 + i * 17), ln, F(SANSB, 14), ACCENT,
                 what="datebox")
@@ -343,6 +353,9 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine"):
         d.rectangle([L, gy - 9, L + 24, gy - 2], outline=INK, width=2)
         d.ellipse([L + 3, gy - 4, L + 9, gy + 2], fill=INK)
         d.ellipse([L + 16, gy - 4, L + 22, gy + 2], fill=INK)
+        for j in range(3):
+            yy2 = gy - 9 - j * 7
+            d.line([L + W_ * 0.58 + j * 7, yy2, L + W_ + 34 - j * 3, yy2], fill=INK, width=2)
     elif kind == "dam":  # filled dam wall, spill water, lightning
         d.polygon([L, gy, L + W_, gy, L + W_ * 0.84, top + 14, L + W_ * 0.16, top + 14], fill=INK)
         for j in range(3):
@@ -427,6 +440,23 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine"):
         d.rectangle([px_, py_, px_ + 17, py_ + 22], outline=INK, width=2)
         d.line([px_ + 3, py_ + 11, px_ + 7, py_ + 15], fill=INK, width=2)
         d.line([px_ + 7, py_ + 15, px_ + 14, py_ + 6], fill=INK, width=2)
+    elif kind == "dove":  # dove on a branch
+        ex = L + W_ * 0.16; ey = gy - H_ * 0.52
+        d.ellipse([ex, ey - 8, ex + W_ * 0.36, ey + 8], outline=INK, width=2)
+        d.ellipse([ex + W_ * 0.32, ey - 14, ex + W_ * 0.46, ey - 3], outline=INK, width=2)
+        d.line([ex + W_ * 0.46, ey - 9, ex + W_ * 0.56, ey - 7], fill=INK, width=2)
+        d.arc([ex + 2, ey - 12, ex + W_ * 0.30, ey + 6], 200, 320, fill=INK, width=2)
+        d.polygon([(ex + 1, ey + 2), (ex - W_ * 0.10, ey + 9), (ex + W_ * 0.08, ey + 10)], outline=INK, width=2)
+        d.line([L - 4, gy - 4, L + W_ * 0.62, gy - 1], fill=INK, width=2)
+    elif kind == "pylon":  # transmission tower + sagging lines
+        tx = L + W_ * 0.42
+        d.line([tx - 13, gy, tx - 3, top + 6], fill=INK, width=2)
+        d.line([tx + 13, gy, tx + 3, top + 6], fill=INK, width=2)
+        d.line([tx - 9, gy - H_ * 0.45, tx + 9, gy - H_ * 0.45], fill=INK, width=2)
+        d.line([tx - 18, top + 6, tx + 18, top + 6], fill=INK, width=2)
+        d.line([tx - 15, top + 14, tx + 15, top + 14], fill=INK, width=2)
+        d.line([tx - 18, top + 6, L - 6, top + 13], fill=INK, width=1)
+        d.line([tx + 18, top + 6, L + W_ + 24, top + 13], fill=INK, width=1)
     d.line([x, y + hgt - 6, x + wdt, y + hgt - 6], fill="#101216", width=3)
 
 def place_tag(cv, x, y, place, big):
@@ -565,7 +595,7 @@ def bottom_block(cv, y, box_h):
     d.rectangle([338, y, W - MARGIN, y + 24], fill=NAVY)
     cv.text((350, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
             CREAM, what="brieftitle")
-    note = "24 MORE STORIES - ALL SOURCED"
+    note = "20 MORE STORIES - ALL SOURCED"
     cv.text((W - MARGIN - 12 - tw(F(SANSB, 12), note), y + 6), note,
             F(SANSB, 12), GOLD, what="briefnote")
     # divider line between the two index columns (Ardi's order),
@@ -582,12 +612,13 @@ def bottom_block(cv, y, box_h):
     rank = {"OFFICIAL": 0, "CONFIRMED": 1, "REPORTED": 2, "CLAIM": 3}
     ordered = sorted(DUMMY_INDEX, key=lambda it: rank.get(it[3], 4))
     for col in range(2):
-        items = ordered[col * 12:(col + 1) * 12]
+        half = (len(ordered) + 1) // 2
+        items = ordered[col * half:(col + 1) * half] if col == 0 else ordered[half:]
         colx = 350 + col * 319
         colw = 311 if col == 0 else 319
         pw = max(tw(fp, p) for p, _l, _s, _c in items) + 6
         for j, (place, label, srct, chip) in enumerate(items):
-            yy = y + 25 + j * 10
+            yy = y + 25 + j * (12 if len(ordered) <= 20 else 10)
             # place colour = the item's status colour (Ardi's audit
             # order): CONFIRMED green, OFFICIAL blue, REPORTED red,
             # CLAIM ochre - the CHIP_COLORS set

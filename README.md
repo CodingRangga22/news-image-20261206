@@ -1,7 +1,7 @@
 # The World in One Page - Sunday 6 December 2026
 
 A single 1024x1024 image that sums up Sunday 6 December 2026 in
-world news: 37 dated stories from 9 regions, 13 of them drawn as
+world news: 33 dated stories from 9 regions, 13 of them drawn as
 scenes, every item sourced and status-audited (OFFICIAL /
 CONFIRMED / REPORTED / CLAIM). Built for the make.fun bounty
 [news-image-20261206](https://make.fun/bounty/news-image-20261206).
