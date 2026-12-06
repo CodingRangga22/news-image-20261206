@@ -184,7 +184,7 @@ DUMMY_INDEX = [
     ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
     ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
     ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
-    ("Abu Dhabi", "Dunne first Irish F2 champion", "IANS", "REPORTED"),
+    ("Hormuz", "Iran claims five tankers ablaze", "Al Jazeera", "CLAIM"),
 ]
 LAND_SPANS = [
     (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
@@ -268,15 +268,16 @@ def masthead(cv):
             strap_rest, F(SANSB, 12), CREAM, what="strap2", band=True)
     cv.text((MARGIN, 20), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
             what="date")
-    # coverage proof where the red box was (Ardi's order 22:44 WIB):
-    # big number with its caption below it, stats-strip style; the
-    # strap's right side stays empty and the red box is gone
+    # coverage proof beside the date (Ardi's orders 22:44-22:48 WIB):
+    # the three counts BIGGER, inside one bordered box where the old
+    # red box stood; big number with its caption below it
+    d.rectangle([690, 34, W - MARGIN, 94], outline=ACCENT, width=2)
     for cx, num, cap in ((742, "33", "DATED STORIES"),
                          (845, "9", "REGIONS"),
                          (948, "13", "DRAWN SCENES")):
-        cv.text((cx, 34), num, F(SERIF, 32), NAVY, what="covnum",
+        cv.text((cx, 37), num, F(SERIF, 36), NAVY, what="covnum",
                 anchor="ma")
-        cv.text((cx, 70), cap, F(SANSB, 10), MUTED, what="covcap",
+        cv.text((cx, 81), cap, F(SANSB, 10), MUTED, what="covcap",
                 anchor="ma")
     fh_ = F(SERIFCOND, 16)
     cv.text((MARGIN, 98), HOOK_FIRST, fh_, ACCENT, what="hook1")
