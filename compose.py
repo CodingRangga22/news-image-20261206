@@ -32,7 +32,7 @@ SUPBLOCK = "#f0ead9"
 RULE = "#b9b09a"
 STATDIV = "#d5cfbc"
 CHIP_COLORS = {"OFFICIAL": "#1f6fd0", "CONFIRMED": "#178a4c",
-               "REPORTED": "#e8112d", "CLAIM": "#c07f10"}  # brighter set,
+               "REPORTED": "#ff1a1a", "CLAIM": "#c07f10"}  # brighter set,
 # colours reassigned at Ardi's order: official blue, confirmed
 # green, reported red, claim ochre
 FOOT_H = 36
@@ -261,19 +261,23 @@ def masthead(cv):
     d.rectangle([0, 0, W, 30], fill=NAVY)
     cv.text((MARGIN, 7), "THE WORLD IN ONE PAGE", F(SANSB, 14), GOLD,
             what="strap", band=True)
-    proof = "33 DATED STORIES · 9 REGIONS · 13 DRAWN SCENES · EVERY ITEM SOURCED"
-    cv.text((W - MARGIN - tw(F(SANSB, 12), proof), 8), proof, F(SANSB, 12),
-            CREAM, what="proof", band=True)
+    # fuller strap line (Ardi's order 22:46 WIB, modelled on the live
+    # leader's strap): the dated promise + Sunday/time-zone coverage
+    strap_rest = "\u00b7 EVERY ITEM DATED \u00b7 NEWS OF SUNDAY, FROM EVERY TIME ZONE"
+    cv.text((MARGIN + tw(F(SANSB, 14), "THE WORLD IN ONE PAGE") + 10, 8),
+            strap_rest, F(SANSB, 12), CREAM, what="strap2", band=True)
     cv.text((MARGIN, 20), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
             what="date")
-    # red date-integrity box, two lines, aligned with the date (5 Dec winner)
-    bx0, bx1, by0, by1 = 690, W - MARGIN, 42, 84
-    d.rectangle([bx0, by0, bx1, by1], outline=ACCENT, width=2)
-    box_lines = ["Compiled on Sunday 6 December 2026",
-                 "from wire reporting across 9 regions"]
-    for i, ln in enumerate(box_lines):
-        cv.text((bx0 + 10, by0 + 5 + i * 17), ln, F(SANSB, 14), ACCENT,
-                what="datebox")
+    # coverage proof where the red box was (Ardi's order 22:44 WIB):
+    # big number with its caption below it, stats-strip style; the
+    # strap's right side stays empty and the red box is gone
+    for cx, num, cap in ((742, "33", "DATED STORIES"),
+                         (845, "9", "REGIONS"),
+                         (948, "13", "DRAWN SCENES")):
+        cv.text((cx, 34), num, F(SERIF, 32), NAVY, what="covnum",
+                anchor="ma")
+        cv.text((cx, 70), cap, F(SANSB, 10), MUTED, what="covcap",
+                anchor="ma")
     fh_ = F(SERIFCOND, 16)
     cv.text((MARGIN, 98), HOOK_FIRST, fh_, ACCENT, what="hook1")
     cv.text((MARGIN + tw(fh_, HOOK_FIRST), 98), " · " + HOOKS_REST, fh_,
