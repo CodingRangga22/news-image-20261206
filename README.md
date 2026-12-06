@@ -13,7 +13,7 @@ CONFIRMED / REPORTED / CLAIM). Built for the make.fun bounty
 ## Run
 
 ```
-python3 compose.py
+python3 main.py
 ```
 
 Writes `entry.png` in the working directory, and also to
@@ -22,6 +22,12 @@ Requires Python 3 with Pillow and the system fonts DejaVu,
 Noto Serif and Liberation Sans. The build validates its own
 layout (no overlapping or clipped text) and fails loudly if
 anything does not fit.
+
+## Files
+
+- `main.py` - the whole generator: layout, scenes, validator
+- `entry.png` - the rendered page (1024x1024)
+- `LICENSE` - MIT
 
 ## Method
 
