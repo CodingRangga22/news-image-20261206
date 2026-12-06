@@ -1,0 +1,906 @@
+#!/usr/bin/env python3
+"""THE WORLD IN ONE PAGE - frame template for the Sunday 6 December 2026 edition.
+
+Frame-first build: every story below is DUMMY placeholder text at maximum
+plausible length, so the geometry is stress-tested before any real news
+exists. The content phase replaces DUMMY_CARDS / DUMMY_INDEX / DUMMY_STATS /
+DUMMY_TIMELINE and the scene painter, nothing else.
+
+Design language (locked by Ardi across the 5 Dec edition's fix rounds):
+1024x1024 canvas, black masthead, red accent #cc0000, near-white cream page,
+white cards, cream support blocks with a red left bar, antique map with red
+pins bottom-left, aligned index table bottom-right, black footer with a
+real-chip legend. Fonts: Noto Serif (display/headlines/stats) + Liberation
+Sans (body/anchor/index).
+"""
+import sys
+import os
+import math
+from PIL import Image, ImageDraw, ImageFont
+
+W = H = 1024
+MARGIN = 24
+CW = W - 2 * MARGIN
+BG = "#faf7f0"
+BOXFILL = "#ffffff"
+CARDLINE = "#e0dacb"
+INK = "#000000"
+MUTED = "#6b6f76"
+ACCENT = "#cc0000"
+CREAM = "#f4efe4"
+SUPBLOCK = "#f0ead9"
+RULE = "#b9b09a"
+STATDIV = "#d5cfbc"
+CHIP_COLORS = {"OFFICIAL": "#1f6fd0", "CONFIRMED": "#178a4c",
+               "REPORTED": "#e8112d", "CLAIM": "#c07f10"}  # brighter set,
+# colours reassigned at Ardi's order: official blue, confirmed
+# green, reported red, claim ochre
+FOOT_H = 36
+NAVY = "#0e2a47"
+GOLD = "#f2c14e"  # brightened at Ardi's order (was #d9a94a)
+
+SERIF = "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf"
+SERIFCOND = "/usr/share/fonts/truetype/noto/NotoSerif-CondensedBold.ttf"
+SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+SANSB = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+HEAVY = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+def F(path, size):
+    return ImageFont.truetype(path, size)
+
+class Canvas:
+    """Draw wrapper that records true ink boxes and hard-fails on collisions
+    or on text coming within 12px of any canvas edge."""
+    def __init__(self):
+        self.img = Image.new("RGB", (W, H), BG)
+        self.d = ImageDraw.Draw(self.img)
+        self.ink = []  # (x0, y0, x1, y1, what)
+
+    def text(self, xy, s, font, fill, what="", anchor="la", band=False):
+        x, y = xy
+        self.d.text((x, y), s, font=font, fill=fill, anchor=anchor)
+        box = self.d.textbbox((x, y), s, font=font, anchor=anchor)
+        self.ink.append((*box, what or s[:24], band))
+        return box
+
+    def check(self):
+        bad = []
+        for (x0, y0, x1, y1, what, band) in self.ink:
+            if band:
+                continue
+            if x0 < 12 or y0 < 12 or x1 > W - 12 or y1 > H - 12:
+                bad.append(f"EDGE {what} {x0},{y0},{x1},{y1}")
+        n = len(self.ink)
+        for i in range(n):
+            ax0, ay0, ax1, ay1, aw, _b1 = self.ink[i]
+            for j in range(i + 1, n):
+                bx0, by0, bx1, by1, bw, _b2 = self.ink[j]
+                if ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1:
+                    bad.append(f"OVERLAP {aw} x {bw}")
+        if bad:
+            raise SystemExit("VALIDATOR FAIL:\n" + "\n".join(bad[:20]))
+
+def tw(font, s):
+    return font.getbbox(s)[2] - font.getbbox(s)[0]
+
+def wrap(font, s, width):
+    words, lines, cur = s.split(), [], ""
+    for w_ in words:
+        t = (cur + " " + w_).strip()
+        if tw(font, t) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur); cur = w_
+    if cur:
+        lines.append(cur)
+    return lines
+
+# ---------------------------------------------------------------- dummy data
+DUMMY_TIMELINE = [
+    ("04:30 IST", "Dummy strike"), ("07:15 GMT", "Dummy polls open"),
+    ("09:40 JST", "Dummy quake"), ("11:05 CET", "Dummy summit"),
+    ("12:50 AST", "Dummy tanker"), ("14:20 EET", "Dummy toll update"),
+    ("15:45 AWST", "Dummy rescue"), ("17:10 CT", "Dummy verdict"),
+    ("19:30 ART", "Dummy rally"), ("21:55 CET", "Dummy speech"),
+]
+DUMMY_STATS = [
+    ("2,000 kg", "1", "of explosives in the Reko Diq car bomb"),
+    ("6", "2", "killed in the Gaza City strike"),
+    ("15,000", "4", "sq km in the new MH370 search area"),
+    ("823", "8", "crossed the Channel on Saturday"),
+    ("49.9%", "11", "Barrow's share, 34 of 53 declared"),
+    ("500 MW", "12", "of Turkish power for Aleppo, Syria"),
+]
+HOOK_FIRST = "2,000 kg car bomb at Reko Diq"  # the day's most explosive story; drawn red
+HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 MH370 search resumes"
+
+# place, category, badge, headline, support, anchor, chip, palette,
+# why (cards 1-3), scene kind. Content filled 6 Dec evening from
+# the three research streams; every figure carries its chain.
+DUMMY_CARDS = [
+    ("Reko Diq", "ATTACK", "2,000 KG BOMB", "2,000 kg car bomb hit Reko Diq, ministers say",
+     "Bugti revealed the bomb's size on Sunday; 23 workers were seized in Saturday's attack, 19 freed.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#6b5a3e", "#a8894f"),
+     "One of the world's largest undeveloped copper-gold deposits.", "mine"),
+    ("Gaza City", "WAR", "CHIEF KILLED", "Strike kills Hamas armed-wing chief in Gaza City",
+     "Israel said Sbeih died in an overnight strike; health officials said six were killed in all, two children.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#7a4a3a", "#c96f4a"),
+     "He was the fifth chief of the wing killed since October 2023.", "city"),
+    ("Vatican", "UKRAINE", "POPE CONDEMNS", "Pope Leo condemns attacks on Ukraine's civilians",
+     "At his Sunday Angelus he also sought urgent aid for Gaza's flood-hit displaced.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#4a3a5d", "#7a5da8"),
+     "Leo renewed his call for an end to Russia's war on Ukraine.", "dove"),
+    ("Indian Ocean", "AVIATION", "SEARCH ON", "MH370 search resumes in the Indian Ocean",
+     "Ocean Infinity is back; $70m only if the wreck is found.",
+     "6 Dec \u00b7 Reuters", "REPORTED", ("#2e4a6b", "#3a7ca8"), "", "search"),
+    ("Tokyo", "ECONOMY", "1.5% PLAN", "BOJ plans 1.5% rate, highest since 1995",
+     "Kyodo: rise set for 17-18 Dec, after 1% and 1.25% moves.",
+     "6 Dec \u00b7 Kyodo", "REPORTED", ("#3e6b6b", "#4fa8a0"), "", "chart"),
+    ("Baidoa", "WAR", "DAWN BATTLE", "Heavy fighting erupts in Baidoa",
+     "Dawn battle; each side blames the other. Vast IDP camps.",
+     "6 Dec \u00b7 Reuters", "REPORTED", ("#7a3e2e", "#c95f3a"), "", "fighting"),
+    ("Plateau", "VIOLENCE", "TOLL 80", "Plateau toll rises to 80, say officials",
+     "Governor bans night bikes, fuel in cans; relief ordered.",
+     "6 Dec \u00b7 Reuters", "REPORTED", ("#59382e", "#9e5f4a"), "", "village"),
+    ("Dover", "MIGRATION", "823 ARRIVE", "823 cross Channel in a day, 2026's highest",
+     "Home Office: year's highest day; 25,109 arrivals in 2026.",
+     "6 Dec \u00b7 Sky News", "CONFIRMED", ("#2e5d50", "#3a9e83"), "", "boat"),
+    ("Beirut", "UNREST", "80+ HURT", "Aoun urges calm after Beirut clashes",
+     "PM said Saturday at least 80 security staff had been hurt.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#5d4a6b", "#8a6ba8"), "", "protest"),
+    ("Senkaku", "DIPLOMACY", "22ND ENTRY", "China expels Japan boat near islands",
+     "Kyodo: 22nd entry this year; second day in a row.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3a4a6b", "#5773a8"), "", "boats"),
+    ("Banjul", "ELECTION", "COUNTING", "Barrow leads Gambia count on 49.9%",
+     "34 of 53 constituencies in by 10 GMT; Darboe on 27.9%.",
+     "6 Dec \u00b7 IEC tally", "REPORTED", ("#6b5a2e", "#a8893a"), "", "ballot"),
+    ("Aleppo", "ENERGY", "500 MW", "Aleppo to draw 500 MW from Turkish grid",
+     "Syria and Turkey's energy ministers announced it on Sunday.",
+     "6 Dec \u00b7 Reuters", "OFFICIAL", ("#2e5d6b", "#3a8aa8"), "", "pylon"),
+    ("DR Congo", "HEALTH", "2 KILLED", "WHO: two Ebola supply workers killed",
+     "Tedros announced it Sunday; WHO's 2 Dec toll was 6,209.",
+     "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
+]
+
+# place, label, source, status - audited one by one 6 Dec
+DUMMY_INDEX = [
+    ("Wellington", "Recounts leave Luxon bloc one short", "Reuters", "OFFICIAL"),
+    ("Ladakh", "Congress wins five of eight hill councils", "HT", "OFFICIAL"),
+    ("Melbourne", "Niemann wins Australian Open in play-off", "ABC", "OFFICIAL"),
+    ("South Africa", "Transnet force majeure after cyber hit", "Reuters", "OFFICIAL"),
+    ("New Delhi", "Rahul named ODI vice-captain", "PTI", "OFFICIAL"),
+    ("Narooma", "Surfer killed by shark off NSW coast", "Reuters", "CONFIRMED"),
+    ("Bellarine", "Two dead as charter boat capsizes", "ABC", "CONFIRMED"),
+    ("Sydney", "Thousands mark a year since Bondi attack", "BBC", "CONFIRMED"),
+    ("Adelaide", "Heatwave pushes state into the mid-40s", "Guardian", "CONFIRMED"),
+    ("Canberra", "Meta cut 1.5m underage accounts", "ABC", "CONFIRMED"),
+    ("Tver", "Ukraine drones strike factory in Russia", "Reuters", "REPORTED"),
+    ("Washington", "Schumer to retire in 2028, NYT says", "Reuters", "REPORTED"),
+    ("Pyongyang", "Kim hails biggest year with China", "Reuters", "REPORTED"),
+    ("Gulf", "Gulf markets slip on Saudi-Houthi clashes", "Reuters", "REPORTED"),
+    ("Doha", "Guterres: Israel prolongs instability", "TBS", "REPORTED"),
+    ("Rome", "Meloni and Le Pen meet to mend ties", "Reuters", "REPORTED"),
+    ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
+    ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
+    ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
+    ("Abu Dhabi", "Dunne first Irish F2 champion", "IANS", "REPORTED"),
+]
+LAND_SPANS = [
+    (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
+    (0, 54, 57),
+    (1, 1, 6), (1, 8, 16), (1, 21, 24), (1, 31, 33), (1, 35, 59),
+    (2, 1, 7), (2, 7, 17), (2, 22, 23), (2, 27, 27), (2, 31, 34),
+    (2, 35, 59),
+    (3, 7, 17), (3, 29, 35), (3, 36, 59),
+    (4, 8, 18), (4, 29, 36), (4, 37, 53),
+    (5, 9, 18), (5, 30, 36), (5, 37, 50), (5, 51, 53),
+    (6, 9, 18), (6, 29, 34), (6, 35, 38), (6, 39, 46), (6, 47, 51),
+    (7, 9, 17), (7, 28, 34), (7, 35, 38), (7, 39, 42), (7, 43, 45),
+    (7, 46, 51), (7, 52, 53),
+    (8, 10, 16), (8, 27, 36), (8, 37, 40), (8, 41, 44), (8, 45, 47),
+    (8, 48, 50),
+    (9, 10, 15), (9, 27, 37), (9, 41, 44), (9, 45, 48),
+    (10, 13, 15), (10, 27, 37), (10, 42, 44), (10, 45, 48), (10, 50, 50),
+    (11, 14, 16), (11, 27, 37), (11, 45, 48), (11, 49, 52),
+    (12, 16, 20), (12, 29, 36), (12, 46, 48), (12, 49, 54),
+    (13, 16, 21), (13, 29, 36), (13, 50, 55),
+    (14, 17, 22), (14, 30, 35), (14, 51, 56),
+    (15, 17, 22), (15, 30, 35),
+    (16, 17, 22), (16, 30, 35), (16, 37, 37), (16, 48, 55),
+    (17, 17, 21), (17, 30, 34), (17, 48, 55),
+    (18, 18, 21), (18, 30, 34), (18, 48, 54),
+    (19, 18, 21), (19, 31, 33), (19, 49, 53), (19, 58, 58),
+    (20, 18, 20), (20, 31, 32), (20, 58, 59),
+    (21, 18, 20), (21, 58, 59),
+    (22, 18, 19),
+    (23, 18, 19),
+]
+
+REGION_TALLY = [("Europe", 9), ("Mid. East", 8), ("E. Asia", 6),
+                ("Oceania", 4), ("Latin Am.", 3), ("SE Asia", 2),
+                ("Africa", 2), ("S. Asia", 1), ("N. America", 2)]
+REGION_SHORT = {"Europe": "Europe", "Mid. East": "Mid. East",
+                "E. Asia": "E. Asia", "Oceania": "Oceania",
+                "Latin Am.": "Latin Am.", "SE Asia": "SE Asia",
+                "Africa": "Africa", "S. Asia": "S. Asia",
+                "N. America": "N. America"}
+# lon, lat for the 13 dummy card places (pin projection check)
+REGION_SHORT = {"Europe": "Europe", "Mid. East": "Mid. East",
+                "E. Asia": "E. Asia", "Oceania": "Oceania",
+                "Latin Am.": "Latin Am.", "SE Asia": "SE Asia",
+                "Africa": "Africa", "S. Asia": "S. Asia",
+                "N. America": "N. America"}
+# lon, lat for the 13 dummy card places (pin projection check)
+PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
+        (29.0, 2.0), (95.0, -35.0), (139.7, 35.7), (43.6, 3.1),
+        (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
+        (-16.6, 13.5)]
+
+PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
+        (29.0, 2.0), (95.0, -35.0), (139.7, 35.7), (43.6, 3.1),
+        (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
+        (-16.6, 13.5)]
+
+PINS = [(62.0, 28.9), (34.3, 31.5), (12.45, 41.9), (95.0, -35.0),
+        (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
+        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (37.1, 36.2),
+        (29.0, 2.0)]
+PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (6, 12), 5: (4, -3),
+             6: (10, -6), 8: (-10, -6), 9: (-14, -8), 10: (-6, 6),
+             12: (12, -12)}
+def chip_tag(cv, x, y, word, size=9):
+    f = F(HEAVY, size)
+    wdt = tw(f, word) + 8
+    cv.d.rectangle([x, y, x + wdt, y + size + 5], fill=CHIP_COLORS[word])
+    cv.text((x + 4, y + 2), word, f, "#ffffff", what="chip " + word, band=True)
+    return wdt
+
+def masthead(cv):
+    d = cv.d
+    d.rectangle([0, 0, W, 30], fill=NAVY)
+    cv.text((MARGIN, 7), "THE WORLD IN ONE PAGE", F(SANSB, 14), GOLD,
+            what="strap", band=True)
+    proof = "33 DATED STORIES · 9 REGIONS · 13 DRAWN SCENES · EVERY ITEM SOURCED"
+    cv.text((W - MARGIN - tw(F(SANSB, 12), proof), 8), proof, F(SANSB, 12),
+            CREAM, what="proof", band=True)
+    cv.text((MARGIN, 20), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
+            what="date")
+    # red date-integrity box, two lines, aligned with the date (5 Dec winner)
+    bx0, bx1, by0, by1 = 690, W - MARGIN, 42, 84
+    d.rectangle([bx0, by0, bx1, by1], outline=ACCENT, width=2)
+    box_lines = ["Compiled on Sunday 6 December 2026",
+                 "from wire reporting across 9 regions"]
+    for i, ln in enumerate(box_lines):
+        cv.text((bx0 + 10, by0 + 5 + i * 17), ln, F(SANSB, 14), ACCENT,
+                what="datebox")
+    fh_ = F(SERIFCOND, 16)
+    cv.text((MARGIN, 98), HOOK_FIRST, fh_, ACCENT, what="hook1")
+    cv.text((MARGIN + tw(fh_, HOOK_FIRST), 98), " · " + HOOKS_REST, fh_,
+            NAVY, what="hooks")
+    d.rectangle([0, 124, W, 126], fill="#101216")
+    return 132
+
+def timeline(cv, y):
+    d = cv.d
+    n = len(DUMMY_TIMELINE)
+    xs = [MARGIN + 30 + i * (CW - 60) / (n - 1) for i in range(n)]
+    d.line([MARGIN + 8, y + 12, W - MARGIN - 8, y + 12], fill=RULE, width=1)
+    ft, fl = F(SANSB, 14), F(SANS, 11)
+    for (tm, lab), x in zip(DUMMY_TIMELINE, xs):
+        d.ellipse([x - 3, y + 9, x + 3, y + 15], fill=ACCENT)
+        cv.text((x, y - 6), tm, ft, INK, what="tl " + tm, anchor="ma")
+        lines = wrap(fl, lab, 92)
+        if len(lines) > 1:
+            raise SystemExit("timeline label wraps: " + lab)
+        cv.text((x, y + 20), lab, fl, INK, what="tll " + lab, anchor="ma")
+    return y + 38
+
+def stats(cv, y):
+    d = cv.d
+    # red label block at left (winner pattern, 4 Dec #1)
+    # the label block keeps clear of the masthead rule above it
+    # and its text keeps clear of the block's own edges (Ardi)
+    d.rectangle([MARGIN, y + 2, MARGIN + 92, y + 52], fill=ACCENT)
+    cv.text((MARGIN + 46, y + 10), "SUNDAY", F(HEAVY, 12), "#ffffff",
+            what="statlabel", anchor="ma")
+    cv.text((MARGIN + 46, y + 26), "IN NUMBERS", F(HEAVY, 12), "#ffffff",
+            what="statlabel", anchor="ma")
+    x0 = MARGIN + 92
+    colw = (W - MARGIN - x0) // 6
+    fv, fc, fr = F(SERIF, 32), F(SANS, 11), F(SANSB, 13)
+    for i, (val, ref, cap) in enumerate(DUMMY_STATS):
+        cx = x0 + i * colw + 10
+        # the value takes the status colour of the card it points
+        # to (Ardi's order): the navy is replaced per stat by that
+        # card's CHIP_COLORS colour; the ref superscript stays red
+        vcol = CHIP_COLORS[DUMMY_CARDS[int(ref) - 1][6]]
+        cv.text((cx, y + 0), val, fv, vcol, what="stat " + val)
+        vw = tw(fv, val)
+        cv.text((cx + vw + 3, y + 0), ref, fr, ACCENT, what="statref")
+        lines = wrap(fc, cap, colw - 16)
+        if len(lines) > 2:
+            raise SystemExit("stat caption >2 lines: " + cap)
+        for j, ln in enumerate(lines):
+            cv.text((cx, y + 42 + j * 10), ln, fc, MUTED, what="statcap")
+        if i:
+            d.line([x0 + i * colw, y + 4, x0 + i * colw, y + 58],
+                   fill=STATDIV, width=1)
+    d.line([MARGIN, y + 64, W - MARGIN, y + 64], fill=RULE, width=1)
+    return y + 64
+
+def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
+    """Per-story scene in a flat motion-graphic style: filled
+    silhouettes, layered tones, one red highlight. Instant-read
+    rule (Ardi): a glance at the picture alone must name the
+    story. Keep-out rule (Ardi): the art itself leaves the
+    top-right corner empty - nothing but the background gradient
+    may sit under the red fact badge (badge_w is passed in so
+    scenes can respect the exact badge rectangle)."""
+    d = cv.d
+    a, b = pal
+    ca = tuple(int(a[k:k + 2], 16) for k in (1, 3, 5))
+    cb = tuple(int(b[k:k + 2], 16) for k in (1, 3, 5))
+    for i in range(hgt):
+        t = i / max(1, hgt - 1)
+        mix = tuple(round(ca[k] + (cb[k] - ca[k]) * t) for k in range(3))
+        d.line([x, y + i, x + wdt, y + i], fill=mix)
+    INK = "#f4efe4"
+    DARK = '#%02x%02x%02x' % tuple(int(c * 0.45) for c in ca)
+    MID = '#%02x%02x%02x' % tuple(int((ca[k] + cb[k]) / 2 * 0.8)
+                                  for k in range(3))
+    gy = y + hgt - 10  # ground line
+    L = x + wdt * 0.08   # subject left anchor
+    W_ = wdt * 0.60      # subject width budget
+    H_ = hgt * 0.66      # subject height budget
+    top = gy - H_
+    if kind == "mine":  # derrick + terraced pit + truck + blast
+        tx = L + W_ * 0.30
+        for j in range(4):
+            yy2 = gy - 4 - j * 6
+            d.line([L - 6 + j * 9, yy2, L + W_ + 44 - j * 4, yy2],
+                   fill=INK, width=2)
+        d.line([tx - 17, gy, tx, top], fill=INK, width=3)
+        d.line([tx + 17, gy, tx, top], fill=INK, width=3)
+        for f_ in (0.3, 0.55, 0.8):
+            yy2 = gy - H_ * f_
+            hw = 17 * (1 - f_) + 3
+            d.line([tx - hw, yy2, tx + hw, yy2], fill=INK, width=2)
+        d.line([tx - 13, gy - H_ * 0.3, tx + 8, gy - H_ * 0.55],
+               fill=INK, width=1)
+        d.line([tx + 13, gy - H_ * 0.3, tx - 8, gy - H_ * 0.55],
+               fill=INK, width=1)
+        d.ellipse([tx - 4, top - 2, tx + 4, top + 6], outline=INK, width=2)
+        d.line([tx, top + 6, tx, top + 14], fill=INK, width=2)
+        d.rectangle([tx - 5, top + 14, tx + 5, top + 21], outline=INK, width=2)
+        d.rectangle([L - 8, gy - 12, L + 16, gy - 4], outline=INK, width=2)
+        d.polygon([(L + 16, gy - 4), (L + 16, gy - 10), (L + 24, gy - 10),
+                   (L + 27, gy - 4)], outline=INK, width=2)
+        d.ellipse([L - 3, gy - 5, L + 4, gy + 2], fill=INK)
+        d.ellipse([L + 17, gy - 5, L + 24, gy + 2], fill=INK)
+        for gx in (2, 9):
+            d.line([L - 8 + gx, gy - 12, L - 14 + gx, gy - 17],
+                   fill=INK, width=2)
+        bx, by = L + W_ * 0.86, gy - 13
+        for dx, dy in ((0, -8), (6, -5), (8, 0), (6, 5), (0, 8),
+                       (-6, 5), (-8, 0), (-6, -5)):
+            d.line([bx, by, bx + dx, by + dy], fill=ACCENT, width=2)
+        d.ellipse([bx - 2, by - 2, bx + 2, by + 2], fill=ACCENT)
+    elif kind == "city":  # skyline, one tower hit, smoke plume
+        for fx, fh_ in ((0.00, 0.52), (0.16, 0.78), (0.34, 0.62),
+                        (0.50, 0.88), (0.68, 0.58)):
+            bx = L + W_ * fx; bw2 = W_ * 0.15
+            d.rectangle([bx, gy - H_ * fh_, bx + bw2, gy], fill=DARK)
+            for wy in range(int(gy - H_ * fh_) + 5, gy - 6, 9):
+                for wx in (bx + 3, bx + bw2 - 6):
+                    d.rectangle([wx, wy, wx + 3, wy + 4], fill=INK)
+        bx, by = L + W_ * 0.575, gy - H_ * 0.88
+        for dx, dy in ((0, -9), (7, -6), (10, 0), (7, 6), (3, 9),
+                       (-4, 7), (-9, 2), (-6, -6)):
+            d.line([bx, by, bx + dx, by + dy], fill=ACCENT, width=2)
+        d.ellipse([bx - 3, by - 3, bx + 3, by + 3], fill=ACCENT)
+        for sx, sy, sr in ((0.58, 0.95, 7), (0.63, 1.02, 9), (0.68, 1.08, 10)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.6, cx2 + sr, cy2 + sr * 0.6],
+                      fill=MID)
+    elif kind == "dove":  # St Peter's dome + a dove in front
+        r = min(W_ * 0.28, H_ * 0.48)
+        dx0 = L + W_ * 0.28
+        d.pieslice([dx0 - r, gy - 2 * r, dx0 + r, gy], 180, 360, fill=DARK)
+        d.rectangle([dx0 - 3, gy - 2 * r - 7, dx0 + 3, gy - 2 * r + 1],
+                    fill=DARK)
+        d.line([dx0, gy - 2 * r - 13, dx0, gy - 2 * r - 5], fill=INK, width=2)
+        d.line([dx0 - 3, gy - 2 * r - 10, dx0 + 3, gy - 2 * r - 10],
+               fill=INK, width=2)
+        d.rectangle([L - 6, gy - 3, L + W_ * 0.62, gy], fill=DARK)
+        ex = L + W_ * 0.40; ey = gy - H_ * 0.22
+        d.polygon([(ex + 2, ey + 2), (ex - W_ * 0.08, ey + 10),
+                   (ex + W_ * 0.04, ey + 12)], fill=INK)
+        d.ellipse([ex, ey - 11, ex + W_ * 0.27, ey + 11], fill=INK)
+        d.ellipse([ex + W_ * 0.23, ey - 19, ex + W_ * 0.31, ey - 5],
+                  fill=INK)
+        d.polygon([(ex + W_ * 0.31, ey - 14), (ex + W_ * 0.36, ey - 11),
+                   (ex + W_ * 0.31, ey - 8)], fill=ACCENT)
+        d.polygon([(ex + W_ * 0.04, ey - 6), (ex + W_ * 0.16, ey - 16),
+                   (ex + W_ * 0.20, ey - 2), (ex + W_ * 0.09, ey + 4)],
+                  fill=DARK)
+        d.ellipse([ex + W_ * 0.26, ey - 15, ex + W_ * 0.28, ey - 13],
+                  fill=DARK)
+        d.line([L + W_ * 0.10, gy - 5, L + W_ * 0.72, gy - 1],
+               fill=INK, width=2)
+    elif kind == "search":  # airliner silhouette, sonar, search ring
+        px0, py0 = L, top + 3
+        d.ellipse([px0, py0 + 5, px0 + W_ * 0.52, py0 + 13], fill=INK)
+        d.polygon([(px0 + W_ * 0.16, py0 + 8), (px0 + W_ * 0.30, py0 + 20),
+                   (px0 + W_ * 0.40, py0 + 20), (px0 + W_ * 0.34, py0 + 8)],
+                  fill=INK)
+        d.polygon([(px0 + 2, py0 + 6), (px0 - 4, py0 - 2),
+                   (px0 + 6, py0 - 1), (px0 + 10, py0 + 6)], fill=INK)
+        d.polygon([(px0 + W_ * 0.50, py0 + 6), (px0 + W_ * 0.58, py0 - 1),
+                   (px0 + W_ * 0.56, py0 + 7)], fill=INK)
+        for rr in (10, 18, 26):
+            d.arc([px0 + W_ * 0.22 - rr, py0 + 16 - rr // 2,
+                   px0 + W_ * 0.22 + rr, py0 + 16 + rr], 20, 160,
+                  fill=INK, width=2)
+        cx2, cy2, rr = L + W_ * 0.52, gy - 12, 12
+        for a0 in range(0, 360, 45):
+            d.arc([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr],
+                  a0 + 8, a0 + 34, fill=INK, width=2)
+        d.line([cx2 - 4, cy2, cx2 + 4, cy2], fill=ACCENT, width=2)
+        d.line([cx2, cy2 - 4, cx2, cy2 + 4], fill=ACCENT, width=2)
+        for wy in (gy - 4, gy + 2):
+            for wx in range(int(L - 4), int(L + W_ + 30), 16):
+                d.arc([wx, wy - 3, wx + 9, wy + 3], 180, 360,
+                      fill=INK, width=1)
+    elif kind == "chart":  # rising bars, arrow, yen coins
+        bx0 = L + 2
+        d.line([bx0, top + 4, bx0, gy], fill=INK, width=2)
+        d.line([bx0, gy, L + W_ + 26, gy], fill=INK, width=2)
+        for i, fh_ in enumerate((0.30, 0.48, 0.68, 0.92)):
+            bx = bx0 + 8 + i * (W_ * 0.21)
+            d.rectangle([bx, gy - H_ * fh_, bx + W_ * 0.15, gy], fill=INK)
+        pts = [(bx0 + 10, gy - H_ * 0.38), (bx0 + W_ * 0.30, gy - H_ * 0.55),
+               (bx0 + W_ * 0.52, gy - H_ * 0.72), (bx0 + W_ * 0.78, gy - H_ * 1.0)]
+        for i in range(3):
+            d.line([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]],
+                   fill=ACCENT, width=3)
+        ax, ay = pts[-1]
+        d.polygon([(ax, ay), (ax - 10, ay + 1), (ax - 3, ay + 8)], fill=ACCENT)
+        for cx2, cy2 in ((bx0 + 16, top + 8), (bx0 + 40, top + 3)):
+            d.ellipse([cx2 - 8, cy2 - 8, cx2 + 8, cy2 + 8], outline=INK, width=2)
+            cv.text((cx2, cy2 + 1), "\u00a5", F(SANSB, 11), INK,
+                    what="yen", anchor="mm")
+    elif kind == "fighting":  # blocks, smoke plume, muzzle flash
+        for fx, fh_, fw_ in ((0.0, 0.55, 0.20), (0.24, 0.75, 0.22),
+                             (0.50, 0.45, 0.18)):
+            bx = L + W_ * fx
+            d.rectangle([bx, gy - H_ * fh_, bx + W_ * fw_, gy], fill=DARK)
+            for wy in range(int(gy - H_ * fh_) + 4, gy - 5, 8):
+                d.rectangle([bx + 3, wy, bx + 6, wy + 3], fill=INK)
+        for sx, sy, sr in ((0.30, 0.82, 6), (0.38, 0.92, 8),
+                           (0.48, 1.0, 10), (0.58, 1.06, 8)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.62, cx2 + sr, cy2 + sr * 0.62],
+                      fill=MID)
+        fx2, fy2 = L + W_ * 0.80, gy - 10
+        for dx, dy in ((0, -6), (5, -3), (6, 0), (5, 3), (0, 6),
+                       (-5, 3), (-6, 0), (-5, -3)):
+            d.line([fx2, fy2, fx2 + dx, fy2 + dy], fill=ACCENT, width=2)
+        d.line([L + W_ * 0.68, gy - 6, fx2 - 8, fy2 + 2], fill=ACCENT, width=1)
+    elif kind == "village":  # two houses, smoke, tree, sun
+        d.ellipse([L - 2, top + 1, L + 12, top + 15], fill=MID)
+        for hx, hw_, hh_ in ((0.02, 0.30, 0.52), (0.42, 0.34, 0.66)):
+            bx = L + W_ * hx
+            d.rectangle([bx, gy - H_ * hh_, bx + W_ * hw_, gy], fill=DARK)
+            d.polygon([(bx - 3, gy - H_ * hh_),
+                       (bx + W_ * hw_ / 2, gy - H_ * hh_ - 10),
+                       (bx + W_ * hw_ + 3, gy - H_ * hh_)], fill=INK)
+            d.rectangle([bx + W_ * hw_ * 0.4, gy - 12,
+                         bx + W_ * hw_ * 0.6, gy], fill=INK)
+        for sx, sy, sr in ((0.66, 0.78, 4), (0.71, 0.88, 6), (0.77, 0.97, 7)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.6, cx2 + sr, cy2 + sr * 0.6],
+                      fill=MID)
+        tx = L + W_ * 0.92
+        d.line([tx, gy, tx, gy - 12], fill=INK, width=2)
+        d.ellipse([tx - 9, gy - 26, tx + 9, gy - 10], fill=DARK)
+    elif kind == "boat":  # boat full of passengers, cliff, waves
+        d.polygon([(x + wdt - 44, gy + 2), (x + wdt - 40, gy - H_ * 0.52),
+                   (x + wdt - 18, gy - H_ * 0.40), (x + wdt - 6, gy - H_ * 0.46),
+                   (x + wdt - 2, gy + 2)], fill=MID)
+        hx = L - 2
+        d.polygon([(hx, gy - 12), (hx + W_ * 0.78, gy - 12),
+                   (hx + W_ * 0.68, gy - 2), (hx + W_ * 0.10, gy - 2)],
+                  fill=INK)
+        d.rectangle([hx + W_ * 0.30, gy - 19, hx + W_ * 0.48, gy - 12],
+                    fill=INK)
+        for i in range(5):
+            px2 = hx + 8 + i * (W_ * 0.13)
+            d.ellipse([px2, gy - 22, px2 + 7, gy - 15], fill=DARK)
+            d.rectangle([px2 + 1, gy - 15, px2 + 6, gy - 12], fill=DARK)
+        for wy in (gy - 1, gy + 4):
+            for wx in range(int(L - 6), int(L + W_ + 26), 15):
+                d.arc([wx, wy - 3, wx + 9, wy + 3], 180, 360,
+                      fill=INK, width=1)
+    elif kind == "protest":  # banner + two rows of crowd + fist
+        bx = L
+        d.rectangle([bx, top + 2, bx + W_ * 0.62, top + 15], fill=INK)
+        d.line([bx + 5, top + 8, bx + W_ * 0.62 - 5, top + 8],
+               fill=ACCENT, width=3)
+        d.line([bx + 4, top + 15, bx + 4, gy - 16], fill=INK, width=2)
+        d.line([bx + W_ * 0.62 - 4, top + 15, bx + W_ * 0.62 - 4, gy - 16],
+               fill=INK, width=2)
+        for row, (cy2, rr) in enumerate(((gy - 24, 5), (gy - 12, 6))):
+            off = 6 if row == 0 else 0
+            for i in range(6):
+                cx2 = L + off + i * (W_ * 0.17)
+                d.ellipse([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr], fill=INK)
+                d.pieslice([cx2 - rr - 2, cy2 + rr - 4, cx2 + rr + 2,
+                            cy2 + rr + 8], 180, 360, fill=INK)
+        fx2 = L + W_ * 0.80
+        d.line([fx2, gy - 8, fx2, gy - 22], fill=INK, width=3)
+        d.ellipse([fx2 - 3, gy - 28, fx2 + 4, gy - 21], fill=INK)
+    elif kind == "boats":  # island + two patrol boats + flag
+        d.arc([L + W_ * 0.16, gy - 24, L + W_ * 0.60, gy + 6],
+              180, 360, fill=DARK, width=3)
+        d.ellipse([L + W_ * 0.30, gy - 27, L + W_ * 0.46, gy - 19], fill=DARK)
+        for hx in (0.0, W_ * 0.60):
+            bx = L + hx
+            d.polygon([(bx, gy - 8), (bx + 30, gy - 8), (bx + 25, gy - 1),
+                       (bx + 5, gy - 1)], fill=INK)
+            d.rectangle([bx + 10, gy - 13, bx + 19, gy - 8], fill=INK)
+            d.line([bx + 24, gy - 8, bx + 24, gy - 18], fill=INK, width=2)
+            d.line([bx + 6, gy + 1, bx + 26, gy + 1], fill=INK, width=1)
+        d.polygon([(L + 24, gy - 18), (L + 31, gy - 16), (L + 24, gy - 14)],
+                  fill=ACCENT)
+        for wx in range(int(L - 4), int(L + W_ + 30), 15):
+            d.arc([wx, gy + 3 - 3, wx + 9, gy + 3 + 3], 180, 360,
+                  fill=INK, width=1)
+    elif kind == "ballot":  # box, checked paper going in, voters
+        bx = L + 2
+        d.rectangle([bx, gy - 24, bx + W_ * 0.60, gy], fill=DARK)
+        d.rectangle([bx, gy - 24, bx + W_ * 0.60, gy - 17], outline=INK, width=2)
+        d.line([bx + 8, gy - 20, bx + W_ * 0.60 - 8, gy - 20],
+               fill=INK, width=3)
+        px_, py_ = bx + W_ * 0.16, top + 1
+        d.rectangle([px_, py_, px_ + 20, py_ + 24], fill=INK)
+        d.line([px_ + 4, py_ + 12, px_ + 8, py_ + 17], fill=ACCENT, width=2)
+        d.line([px_ + 8, py_ + 17, px_ + 16, py_ + 6], fill=ACCENT, width=2)
+        d.rectangle([px_ + 24, py_ + 5, px_ + 40, py_ + 24], outline=INK, width=2)
+        for i in range(3):
+            cx2 = L + W_ * 0.74 + i * 13
+            d.ellipse([cx2, gy - 16, cx2 + 7, gy - 9], fill=INK)
+            d.arc([cx2 - 2, gy - 10, cx2 + 9, gy + 1], 180, 360,
+                  fill=INK, width=2)
+    elif kind == "pylon":  # tower, wires, house with a lit window
+        tx = L + W_ * 0.34
+        d.line([tx - 14, gy, tx - 3, top + 5], fill=INK, width=2)
+        d.line([tx + 14, gy, tx + 3, top + 5], fill=INK, width=2)
+        d.line([tx - 10, gy - H_ * 0.45, tx + 10, gy - H_ * 0.45],
+               fill=INK, width=2)
+        d.line([tx - 8, gy - H_ * 0.72, tx + 8, gy - H_ * 0.72],
+               fill=INK, width=1)
+        d.line([tx - 19, top + 5, tx + 19, top + 5], fill=INK, width=2)
+        d.line([tx - 16, top + 13, tx + 16, top + 13], fill=INK, width=2)
+        d.line([tx - 19, top + 5, tx - 30, top + 12], fill=INK, width=1)
+        d.line([tx + 19, top + 5, tx + 34, top + 11], fill=INK, width=1)
+        for ix in (-19, -10, 10, 19):
+            d.ellipse([tx + ix - 2, top + 5, tx + ix + 2, top + 9], fill=INK)
+        hx = L + W_ * 0.62
+        d.rectangle([hx, gy - 16, hx + 26, gy], fill=DARK)
+        d.polygon([(hx - 3, gy - 16), (hx + 13, gy - 25), (hx + 29, gy - 16)],
+                  fill=INK)
+        d.rectangle([hx + 9, gy - 11, hx + 17, gy - 4], fill=GOLD)
+        d.ellipse([L - 4, top + 1, L + 9, top + 14], fill=MID)
+    elif kind == "health":  # ring + red cross + virus motes
+        cx2, cy2 = L + W_ * 0.34, gy - H_ * 0.48
+        rr = min(W_ * 0.24, H_ * 0.44)
+        d.ellipse([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr], outline=INK, width=3)
+        d.rectangle([cx2 - 4, cy2 - rr + 6, cx2 + 4, cy2 + rr - 6], fill=ACCENT)
+        d.rectangle([cx2 - rr + 6, cy2 - 4, cx2 + rr - 6, cy2 + 4], fill=ACCENT)
+        for vx, vy, vr in ((L + 2, top + 2, 6), (L + W_ * 0.66, gy - 14, 7),
+                           (L + W_ * 0.74, top + 8, 5)):
+            d.ellipse([vx, vy, vx + 2 * vr, vy + 2 * vr], outline=INK, width=2)
+            for a_ in range(0, 360, 60):
+                ex2 = vx + vr + (vr + 3) * math.cos(math.radians(a_))
+                ey2 = vy + vr + (vr + 3) * math.sin(math.radians(a_))
+                d.line([vx + vr, vy + vr, ex2, ey2], fill=INK, width=1)
+    d.line([x, y + hgt - 6, x + wdt, y + hgt - 6], fill="#101216", width=3)
+
+def place_tag(cv, x, y, place, big):
+    f = F(SANSB, 10 if big else 9)
+    label = place.upper()
+    wdt = tw(f, label) + 8
+    cv.d.rectangle([x, y, x + wdt, y + (10 if big else 9) + 4], fill=ACCENT)
+    cv.text((x + 4, y + 2), label, f, "#ffffff", what="tag " + place)
+
+def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
+    place, cat, badge, head, sup, anchor, chip, pal, why, kind = st
+    d = cv.d
+    fb0 = F(HEAVY, 10 if big else 9)
+    scene(cv, x, y, wdt, panel_h, pal, num, kind,
+          badge_w=tw(fb0, badge) + 10)
+    d.rectangle([x, y, x + wdt, y + panel_h], outline="#7a7263", width=1)
+    # number disc, top-left on the scene: background = the card's
+    # own status colour (Ardi's order, superseding the red/navy
+    # split), white numeral
+    r = 12 if big else 10
+    ccx, ccy = x + 8 + r, y + 8 + r
+    d.ellipse([ccx - r, ccy - r, ccx + r, ccy + r],
+              fill=CHIP_COLORS[chip], outline=CREAM, width=1)
+    cv.text((ccx, ccy + 1), str(num), F(HEAVY, 13 if big else 11), "#ffffff",
+            what="num", anchor="mm")
+    # red fact badge, top-right on the scene (winner pattern)
+    fb = F(HEAVY, 10 if big else 9)
+    bw_ = tw(fb, badge) + 10
+    bx_ = x + wdt - 8 - bw_
+    bh_ = (10 if big else 9) + 6
+    if not os.environ.get("NO_BADGE"):
+        d.rectangle([bx_, y + 8, bx_ + bw_, y + 8 + bh_], fill=ACCENT)
+        cv.text((bx_ + 5, y + 10), badge, fb, "#ffffff", what="badge " + badge)
+    # kicker: PLACE · CATEGORY in red
+    cy = y + panel_h + 3
+    cv.text((x + 8, cy), f"{place.upper()} · {cat}", F(SANSB, 11 if big else 10),
+            ACCENT, what="kicker")
+    cy += 14 if big else 13
+    # headline: big serif, no prefix (number is the circle, place the kicker)
+    fh = F(SERIF, 21 if big else 15)
+    fhc = F(SERIFCOND, 21 if big else 15)
+    lh_h = 25 if big else 18
+    text_w = wdt - 16
+    lines = wrap(fh, head, text_w)
+    font_h = fh
+    if len(lines) > 2:
+        lines = wrap(fhc, head, text_w); font_h = fhc
+    if len(lines) > 2:
+        raise SystemExit(f"headline >2 lines: {head}")
+    for i, ln in enumerate(lines):
+        cv.text((x + 8, cy + i * lh_h), ln, font_h, INK, what="head " + head)
+    cy += 2 * lh_h + 2  # fixed two-line headline zone
+    # support: plain text, no block (winner pattern)
+    fs = F(SANS, 12)
+    slines = wrap(fs, sup, text_w)
+    if len(slines) > 3:
+        raise SystemExit(f"support >3 lines: {sup}")
+    for i, ln in enumerate(slines):
+        cv.text((x + 8, cy + i * 15), ln, fs, INK, what="sup")
+    cy += len(slines) * 15 + 3
+    if big:
+        # WHY IT MATTERS, cards 1-3 only (Ardi's analysis point 4),
+        # on a cream block with a red bar at its left (Ardi's order)
+        d.rectangle([x + 8, cy - 2, x + wdt - 8, cy + 30], fill=CREAM)
+        d.rectangle([x + 8, cy - 2, x + 11, cy + 30], fill=ACCENT)
+        fw_ = F(SANSB, 12)
+        lab = "WHY IT MATTERS: "
+        lw_ = tw(fw_, lab)
+        cv.text((x + 17, cy), lab, fw_, ACCENT, what="why label")
+        widths = [text_w - 9 - lw_, text_w - 9]
+        wlines, cur = [], ""
+        for wd in why.split():
+            lim = widths[min(len(wlines), 1)]
+            trial = (cur + " " + wd).strip()
+            if cur and tw(fs, trial) > lim:
+                wlines.append(cur)
+                cur = wd
+            else:
+                cur = trial
+        if cur:
+            wlines.append(cur)
+        if len(wlines) > 2:
+            raise SystemExit(f"why >2 lines: {why}")
+        for i, ln in enumerate(wlines):
+            xx = x + 17 + (lw_ if i == 0 else 0)
+            cv.text((xx, cy + i * 15), ln, fs, INK, what="why")
+        cy += 2 * 15 + 3
+    # meta line: date + source at left, status chip at the right end of
+    # the line (winner pattern; Ardi's analysis points 2 and 9).
+    # When the row height is known, the meta line is pinned to the
+    # card's bottom edge so every chip in the row sits on one line.
+    if pin_h is not None:
+        cy = y + pin_h - 18
+    fch = F(HEAVY, 9)
+    chw = tw(fch, chip) + 8
+    if tw(F(SANS, 11), anchor) > wdt - chw - 24:
+        raise SystemExit(f"anchor crowds chip: {anchor}")
+    cv.text((x + 8, cy), anchor, F(SANS, 11), MUTED, what="anchor")
+    cx_ = x + wdt - 8 - chw
+    d.rectangle([cx_, cy - 1, cx_ + chw, cy + 13], fill=CHIP_COLORS[chip])
+    cv.text((cx_ + 4, cy + 1), chip, fch, "#ffffff", what="chip " + chip)
+    cy += 14 + 4
+    return cy - y
+
+def draw_map(cv, x, y, wdt, hgt, dark=False):
+    d = cv.d
+    cw_, ch_ = wdt / 60, hgt / 24
+    r = max(1.2, min(cw_, ch_) * 0.30)
+    dot = "#4a453c" if dark else "#e9e2cf"
+    for row, c0, c1 in LAND_SPANS:
+        for c in range(c0, c1 + 1):
+            cx, cy = x + (c + 0.5) * cw_, y + (row + 0.5) * ch_
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
+    for i, (lon, lat) in enumerate(PINS):
+        num = i + 1
+        px = x + (lon + 180) / 360 * wdt
+        py = y + (78 - lat) / 132 * hgt
+        dx, dy = PIN_NUDGE.get(num, (0, 0))
+        px, py = px + dx, py + dy
+        # pin colour = the card's status colour (Ardi's order,
+        # matching the number discs); white numeral on every pin
+        pfill = CHIP_COLORS[DUMMY_CARDS[i][6]]
+        pol = "#ffffff" if dark else CREAM
+        d.ellipse([px - 7, py - 7, px + 7, py + 7], fill=pfill,
+                  outline=pol, width=1)
+        cv.text((px, py + 1), str(num), F(HEAVY, 8), "#ffffff", what="pin",
+                anchor="mm")
+
+def bottom_block(cv, y, box_h):
+    d = cv.d
+    # map panel: white box, navy title strip on top (Ardi's order)
+    d.rectangle([MARGIN, y, 330, y + box_h], fill="#ffffff",
+                outline="#7a7263")
+    d.rectangle([MARGIN, y, 330, y + 24], fill=NAVY)
+    cv.text((36, y + 6), "THE DAY ON THE MAP", F(SANSB, 12), CREAM,
+            what="maptitle")
+    draw_map(cv, 34, y + 30, 286, box_h - 52, dark=True)
+    cv.text((36, y + box_h - 18), "Pins match stories 1-13 - 9 regions",
+            F(SANS, 10), MUTED, what="mapcap")
+    # index panel: white box, navy title strip on top
+    d.rectangle([338, y, W - MARGIN, y + box_h], fill="#ffffff",
+                outline="#7a7263")
+    d.rectangle([338, y, W - MARGIN, y + 24], fill=NAVY)
+    cv.text((350, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
+            CREAM, what="brieftitle")
+    note = "20 MORE STORIES - ALL SOURCED"
+    cv.text((W - MARGIN - 12 - tw(F(SANSB, 12), note), y + 6), note,
+            F(SANSB, 12), GOLD, what="briefnote")
+    # divider line between the two index columns (Ardi's order),
+    # centred in the gutter: 4px clear of text on both sides
+    d.line([665, y + 28, 665, y + box_h - 2], fill=STATDIV, width=1)
+    fp, fl, fs2 = F(SANSB, 10), F(SANS, 10), F(SANSB, 9)
+    # aligned sub-columns (Ardi's order): places in their own
+    # column, headlines all starting at one x, sources right-aligned
+    # index sorted by status group (Ardi's order): OFFICIAL,
+    # CONFIRMED, REPORTED, CLAIM - the legend order; stable, so
+    # the editorial order inside each colour is preserved. The
+    # index order is free: items are unnumbered and nothing else
+    # references their positions (unlike cards 1-13 and the pins)
+    rank = {"OFFICIAL": 0, "CONFIRMED": 1, "REPORTED": 2, "CLAIM": 3}
+    ordered = sorted(DUMMY_INDEX, key=lambda it: rank.get(it[3], 4))
+    for col in range(2):
+        half = (len(ordered) + 1) // 2
+        items = ordered[col * half:(col + 1) * half] if col == 0 else ordered[half:]
+        colx = 350 + col * 319
+        colw = 311 if col == 0 else 319
+        pw = max(tw(fp, p) for p, _l, _s, _c in items) + 6
+        for j, (place, label, srct, chip) in enumerate(items):
+            yy = y + 25 + j * (12 if len(ordered) <= 20 else 10)
+            # place colour = the item's status colour (Ardi's audit
+            # order): CONFIRMED green, OFFICIAL blue, REPORTED red,
+            # CLAIM ochre - the CHIP_COLORS set
+            pcol = CHIP_COLORS.get(chip, ACCENT)
+            cv.text((colx, yy), place, fp, pcol, what="bplace")
+            hx = colx + pw
+            cv.text((hx, yy), label, fl, INK, what="blabel")
+            sx = colx + colw - tw(fs2, srct)
+            if hx + tw(fl, label) > sx - 8:
+                raise SystemExit("brief item crowds source: " + label)
+            cv.text((sx, yy + 1), srct, fs2, MUTED, what="bsrc")
+
+def footer(cv):
+    # PROVISIONAL compact footer (64px): the final simple footer design is
+    # discussed later with Ardi; this version only holds the space.
+    d = cv.d
+    fy = H - FOOT_H
+    d.rectangle([0, fy, W, H], fill=CREAM)
+    # separator line between the DATE CHECK row and the legend row
+    d.line([0, fy + 17, W, fy + 17], fill=RULE, width=1)
+    # DATE CHECK line (Ardi's footer order, replacing the dateline):
+    # the label in red, then the day's excluded date traps with
+    # their real dates - filled with real traps in the content phase
+    lab = "DATE CHECK - NOT 6 DECEMBER: "
+    cv.text((MARGIN, fy + 3), lab, F(SANSB, 11), ACCENT,
+            what="datecheck", band=True)
+    traps = ("Fort Hood execution (5 Dec) - Fujian tunnel fire (5 Dec) - "
+             "German embassy hit, Kyiv (2 Dec) - Bolton sentenced (4 Dec)")
+    if MARGIN + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN:
+        raise SystemExit("date check line too wide")
+    cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 3), traps, F(SANS, 11),
+            NAVY, what="datecheck list", band=True)
+    defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
+            ("REPORTED", "one outlet")]
+    x = MARGIN
+    ly = fy + 20
+    for word, dfn in defs:
+        x += chip_tag(cv, x, ly, word, size=9) + 6
+        cv.text((x, ly + 1), "= " + dfn, F(SANS, 11), NAVY, what="legend",
+                band=True)
+        x += tw(F(SANS, 11), "= " + dfn) + 22
+
+def build(plan, out):
+    cv = Canvas()
+    y = masthead(cv)
+    y = stats(cv, y)
+    fy = H - FOOT_H
+    box_h = 170
+    box_top = fy - 8 - box_h
+    y += 3
+    cards_top = y
+    if plan == "A":
+        rows = [(DUMMY_CARDS[0:3], 112, True), (DUMMY_CARDS[3:8], 64, False),
+                (DUMMY_CARDS[8:13], 64, False)]
+        num = 1
+        for items, ph, big in rows:
+            n = len(items)
+            gap = 8
+            # per-column widths: spread the division remainder over
+            # the first columns so EVERY row's right edge lands
+            # exactly on x=1000 (Ardi caught rows 2-3 ending 4px
+            # short: cards 8 and 13 misaligned with card 3)
+            total = CW - gap * (n - 1)
+            base = total // n
+            rem = total - base * n
+            widths = [base + 1] * rem + [base] * (n - rem)
+            # measure row height with a dry pass on a scratch canvas
+            scratch = Canvas()
+            heights = [card(scratch, 0, 0, widths[i], st, num + i, ph, big)
+                       for i, st in enumerate(items)]
+            row_h = max(heights)
+            xx = MARGIN
+            for i, st in enumerate(items):
+                wdt = widths[i]
+                # white card box, no shadow (Ardi's order)
+                cv.d.rectangle([xx, y, xx + wdt, y + row_h], fill="#ffffff")
+                xx += wdt + gap
+            xx = MARGIN
+            for i, st in enumerate(items):
+                wdt = widths[i]
+                card(cv, xx, y, wdt, st, num, ph, big, pin_h=row_h)
+                # redraw the box border over the scene's top edges
+                cv.d.rectangle([xx, y, xx + wdt, y + row_h],
+                               outline="#7a7263", width=1)
+                xx += wdt + gap
+                num += 1
+            y += row_h + 4  # inter-row gap widened (Ardi: rows too tight)
+        y -= 3
+    else:  # plan B: hero card 1 full width, then 2, then 5 + 5
+        num = 1
+        st = DUMMY_CARDS[0]
+        scratch = Canvas()
+        hh = card(scratch, 0, 0, CW, st, 1, 118, True)
+        card(cv, MARGIN, y, CW, st, 1, 118, True)
+        cv.d.rectangle([MARGIN, y, MARGIN + CW, y + hh], outline=CARDLINE)
+        y += hh + 5
+        num = 2
+        for items, ph, big in [(DUMMY_CARDS[1:3], 56, False),
+                               (DUMMY_CARDS[3:8], 68, False),
+                               (DUMMY_CARDS[8:13], 68, False)]:
+            n = len(items)
+            gap = 8
+            wdt = (CW - gap * (n - 1)) // n
+            scratch = Canvas()
+            heights = [card(scratch, 0, 0, wdt, s2, num + i, ph, big)
+                       for i, s2 in enumerate(items)]
+            row_h = max(heights)
+            xx = MARGIN
+            for i, s2 in enumerate(items):
+                card(cv, xx, y, wdt, s2, num + i, ph, big)
+                cv.d.rectangle([xx, y, xx + wdt, y + row_h],
+                               outline=CARDLINE, width=1)
+                xx += wdt + gap
+            num += n
+            y += row_h + 2
+        y -= 3
+    limit = H - FOOT_H - 4  # footer pushed up: gap under the bottom block is 4px
+    if y > limit:
+        raise SystemExit(f"cards overflow: end {y} > limit {limit}")
+    block_top = y + 6  # bottom block maximised (Ardi): 6px clear of the cards, never touching
+    bottom_block(cv, block_top, limit - block_top)
+    footer(cv)
+    cv.check()
+    cv.img.save(out)
+    print("built", out, "cards end at", y, "block top", block_top)
+
+if __name__ == "__main__":
+    build("A", "entry.png")
+    import os, shutil
+    if os.path.isdir("/output"):
+        shutil.copyfile("entry.png", "/output/entry.png")

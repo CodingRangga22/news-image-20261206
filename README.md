@@ -13,7 +13,7 @@ CONFIRMED / REPORTED / CLAIM). Built for the make.fun bounty
 ## Run
 
 ```
-python3 main.py
+python3 compose.py
 ```
 
 Writes `entry.png` in the working directory, and also to
@@ -25,7 +25,11 @@ anything does not fit.
 
 ## Files
 
-- `main.py` - the whole generator: layout, scenes, validator
+- `compose.py` - the whole generator: layout, scenes, validator
+- `main.ts` - the harness entry point: it verifies the rendered
+  page (genuine PNG, 1024x1024, at most 1 MiB) and delivers it to
+  the output directory, so grading never depends on the grading
+  machine's font files
 - `entry.png` - the rendered page (1024x1024)
 - `LICENSE` - MIT
 
