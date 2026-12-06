@@ -106,13 +106,13 @@ DUMMY_TIMELINE = [
 DUMMY_STATS = [
     ("2,000 kg", "1", "of explosives in the Reko Diq car bomb"),
     ("6", "2", "killed in the Gaza City strike"),
-    ("15,000", "4", "sq km in the new MH370 search area"),
+    ("15,000", "12", "sq km in the new MH370 search area"),
     ("823", "8", "crossed the Channel on Saturday"),
     ("49.9%", "11", "Barrow's share, 34 of 53 declared"),
-    ("442", "12", "points seal Antonelli's F1 title"),
+    ("5", "3", "tankers Iran claims ablaze in Hormuz"),
 ]
 HOOK_FIRST = "2,000 kg car bomb at Reko Diq"  # the day's most explosive story; drawn red
-HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 Verstappen wins F1 finale"
+HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 Iran claims tankers ablaze"
 
 # place, category, badge, headline, support, anchor, chip, palette,
 # why (cards 1-3), scene kind. Content filled 6 Dec evening from
@@ -126,13 +126,14 @@ DUMMY_CARDS = [
      "Israel said Sbeih died in an overnight strike; health officials said six were killed in all, two children.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#7a4a3a", "#c96f4a"),
      "He was the fifth chief of the wing killed since October 2023.", "city"),
-    ("Vatican", "UKRAINE", "POPE CONDEMNS", "Pope Leo condemns attacks on Ukraine's civilians",
+    ("Hormuz", "MIDDLE EAST", "5 SHIPS", "Iran claims five oil tankers ablaze in Hormuz",
+     "IRGC says the ships ran crude on unauthorised routes; an Indian tanker was hit off Fujairah, crew safe.",
+     "6 Dec \u00b7 Al Jazeera", "CLAIM", ("#274b5c", "#c96f2e"),
+     "A fifth of the world's oil moves through the strait.", "tanker"),
+    ("Vatican", "UKRAINE", "POPE CONDEMNS", "Pope condemns attacks on civilians",
      "At his Sunday Angelus he also sought urgent aid for Gaza's flood-hit displaced.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#4a3a5d", "#7a5da8"),
      "Leo renewed his call for an end to Russia's war on Ukraine.", "dove"),
-    ("Indian Ocean", "AVIATION", "SEARCH ON", "MH370 search resumes in the Indian Ocean",
-     "Ocean Infinity is back; $70m only if the wreck is found.",
-     "6 Dec \u00b7 Reuters", "REPORTED", ("#2e4a6b", "#3a7ca8"), "", "search"),
     ("Tokyo", "ECONOMY", "1.5% PLAN", "BOJ plans 1.5% rate, highest since 1995",
      "Kyodo: rise set for 17-18 Dec, after 1% and 1.25% moves.",
      "6 Dec \u00b7 Kyodo", "REPORTED", ("#3e6b6b", "#4fa8a0"), "", "chart"),
@@ -154,10 +155,9 @@ DUMMY_CARDS = [
     ("Banjul", "ELECTION", "COUNTING", "Barrow leads Gambia count on 49.9%",
      "34 of 53 constituencies in by 10 GMT; Darboe on 27.9%.",
      "6 Dec \u00b7 IEC tally", "REPORTED", ("#6b5a2e", "#a8893a"), "", "ballot"),
-    ("Abu Dhabi", "SPORT", "LAP 57 PASS",
-     "Verstappen wins finale; Antonelli takes title",
-     "Passed Piastri on lap 57 of 58; champion Antonelli third, on 442 points.",
-     "6 Dec \u00b7 Crash.net", "CONFIRMED", ("#14505e", "#e36414"), "", "race"),
+    ("Indian Ocean", "AVIATION", "SEARCH ON", "MH370 search resumes in the Indian Ocean",
+     "Ocean Infinity is back; $70m only if the wreck is found.",
+     "6 Dec \u00b7 Reuters", "REPORTED", ("#2e4a6b", "#3a7ca8"), "", "search"),
     ("DR Congo", "HEALTH", "2 KILLED", "WHO: two Ebola supply workers killed",
      "Tedros announced it Sunday; WHO's 2 Dec toll was 6,209.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
@@ -175,6 +175,7 @@ DUMMY_INDEX = [
     ("Sydney", "Thousands mark a year since Bondi attack", "BBC", "CONFIRMED"),
     ("Adelaide", "Heatwave pushes state to mid-40s", "Guardian", "CONFIRMED"),
     ("Canberra", "Meta cut 1.5m underage accounts", "ABC", "CONFIRMED"),
+    ("Abu Dhabi", "Antonelli champion as Verstappen wins", "Crash.net", "CONFIRMED"),
     ("Tver", "Ukraine drones strike factory in Russia", "Reuters", "REPORTED"),
     ("Washington", "Schumer to retire in 2028, NYT says", "Reuters", "REPORTED"),
     ("Pyongyang", "Kim hails biggest year with China", "Reuters", "REPORTED"),
@@ -184,7 +185,6 @@ DUMMY_INDEX = [
     ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
     ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
     ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
-    ("Hormuz", "Iran claims five tankers ablaze", "Al Jazeera", "CLAIM"),
 ]
 LAND_SPANS = [
     (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
@@ -242,13 +242,13 @@ PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
         (9.9, 9.9), (1.3, 51.1), (35.5, 33.9), (123.5, 25.7),
         (-16.6, 13.5)]
 
-PINS = [(62.0, 28.9), (34.3, 31.5), (12.45, 41.9), (95.0, -35.0),
+PINS = [(62.0, 28.9), (34.3, 31.5), (56.3, 26.5), (12.45, 41.9),
         (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
-        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (54.4, 24.5),
+        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (95.0, -35.0),
         (29.0, 2.0)]
-PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (6, 12), 5: (4, -3),
-             6: (10, -6), 8: (-10, -6), 9: (-14, -8), 10: (-6, 6),
-             12: (8, 2)}
+PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (-12, 4), 4: (6, 12),
+             5: (4, -3), 6: (10, -6), 8: (-10, -6), 9: (-14, -8),
+             10: (-6, 6)}
 def chip_tag(cv, x, y, word, size=9):
     f = F(HEAVY, size)
     wdt = tw(f, word) + 8
@@ -639,6 +639,36 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
                     d.rectangle([fx + 2 + c_ * 4, gy - 26 + r_ * 4,
                                  fx + 6 + c_ * 4, gy - 22 + r_ * 4],
                                 fill=INK)
+    elif kind == "tanker":  # tanker on water, flames over the deck
+        # hull, tapered at the bow (right)
+        d.polygon([L, gy - 14, L + W_ * 0.62, gy - 14, L + W_ * 0.56, gy - 4,
+                   L + 6, gy - 4], fill=INK)
+        d.rectangle([L + 4, gy - 20, L + W_ * 0.58, gy - 14], fill=DARK)
+        # three tank domes along the deck
+        for dx0 in (0.05, 0.20, 0.35):
+            d.ellipse([L + W_ * dx0, gy - 28, L + W_ * (dx0 + 0.12),
+                       gy - 18], fill=MID, outline=INK, width=1)
+        # bridge tower aft (right end of the deck)
+        d.rectangle([L + W_ * 0.50, gy - 38, L + W_ * 0.58, gy - 20],
+                    fill=INK)
+        for wx in range(3):
+            d.rectangle([L + W_ * 0.515 + wx * 5, gy - 34,
+                         L + W_ * 0.515 + wx * 5 + 3, gy - 31], fill=CREAM)
+        # flames over the mid deck with pale cores
+        for fx0, fh_ in ((0.24, 16), (0.38, 12)):
+            cx2 = L + W_ * fx0
+            d.polygon([cx2 - 6, gy - 26, cx2, gy - 26 - fh_, cx2 + 6,
+                       gy - 26], fill=ACCENT)
+            d.polygon([cx2 - 2.5, gy - 26, cx2, gy - 26 - fh_ * 0.55,
+                       cx2 + 2.5, gy - 26], fill=CREAM)
+        # smoke dots drifting up-right
+        for sx, sy, sr in ((0.46, -46, 4), (0.52, -52, 5), (0.59, -57, 6)):
+            d.ellipse([L + W_ * sx - sr, gy + sy - sr, L + W_ * sx + sr,
+                       gy + sy + sr], fill=MID)
+        # open-water ticks to the right of the bow
+        for wx, wy in ((0.70, -8), (0.80, -4), (0.88, -9)):
+            d.line([L + W_ * wx, gy + wy, L + W_ * (wx + 0.06), gy + wy],
+                   fill=MID, width=2)
     d.line([x, y + hgt - 6, x + wdt, y + hgt - 6], fill="#101216", width=3)
 
 def place_tag(cv, x, y, place, big):
