@@ -109,10 +109,10 @@ DUMMY_STATS = [
     ("15,000", "4", "sq km in the new MH370 search area"),
     ("823", "8", "crossed the Channel on Saturday"),
     ("49.9%", "11", "Barrow's share, 34 of 53 declared"),
-    ("500 MW", "12", "of Turkish power for Aleppo, Syria"),
+    ("442", "12", "points seal Antonelli's F1 title"),
 ]
 HOOK_FIRST = "2,000 kg car bomb at Reko Diq"  # the day's most explosive story; drawn red
-HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 MH370 search resumes"
+HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 Verstappen wins F1 finale"
 
 # place, category, badge, headline, support, anchor, chip, palette,
 # why (cards 1-3), scene kind. Content filled 6 Dec evening from
@@ -154,9 +154,10 @@ DUMMY_CARDS = [
     ("Banjul", "ELECTION", "COUNTING", "Barrow leads Gambia count on 49.9%",
      "34 of 53 constituencies in by 10 GMT; Darboe on 27.9%.",
      "6 Dec \u00b7 IEC tally", "REPORTED", ("#6b5a2e", "#a8893a"), "", "ballot"),
-    ("Aleppo", "ENERGY", "500 MW", "Aleppo to draw 500 MW from Turkish grid",
-     "Syria and Turkey's energy ministers announced it on Sunday.",
-     "6 Dec \u00b7 Reuters", "OFFICIAL", ("#2e5d6b", "#3a8aa8"), "", "pylon"),
+    ("Abu Dhabi", "SPORT", "LAP 57 PASS",
+     "Verstappen wins finale; Antonelli takes title",
+     "Passed Piastri on lap 57 of 58; champion Antonelli third, on 442 points.",
+     "6 Dec \u00b7 Crash.net", "CONFIRMED", ("#14505e", "#e36414"), "", "race"),
     ("DR Congo", "HEALTH", "2 KILLED", "WHO: two Ebola supply workers killed",
      "Tedros announced it Sunday; WHO's 2 Dec toll was 6,209.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
@@ -169,21 +170,15 @@ DUMMY_INDEX = [
     ("Melbourne", "Niemann wins Australian Open in play-off", "ABC", "OFFICIAL"),
     ("South Africa", "Transnet force majeure after cyber hit", "Reuters", "OFFICIAL"),
     ("New Delhi", "Rahul named ODI vice-captain", "PTI", "OFFICIAL"),
-    ("Narooma", "Surfer killed by shark off NSW coast", "Reuters", "CONFIRMED"),
-    ("Bellarine", "Two dead as charter boat capsizes", "ABC", "CONFIRMED"),
     ("Sydney", "Thousands mark a year since Bondi attack", "BBC", "CONFIRMED"),
-    ("Adelaide", "Heatwave pushes state into the mid-40s", "Guardian", "CONFIRMED"),
     ("Canberra", "Meta cut 1.5m underage accounts", "ABC", "CONFIRMED"),
-    ("Tver", "Ukraine drones strike factory in Russia", "Reuters", "REPORTED"),
     ("Washington", "Schumer to retire in 2028, NYT says", "Reuters", "REPORTED"),
     ("Pyongyang", "Kim hails biggest year with China", "Reuters", "REPORTED"),
-    ("Gulf", "Gulf markets slip on Saudi-Houthi clashes", "Reuters", "REPORTED"),
-    ("Doha", "Guterres: Israel prolongs instability", "TBS", "REPORTED"),
+    ("Gulf", "Gulf markets slip on Houthi clashes", "Reuters", "REPORTED"),
     ("Rome", "Meloni and Le Pen meet to mend ties", "Reuters", "REPORTED"),
     ("Kyiv", "Heat plant hit; districts lose power", "Kyiv24", "REPORTED"),
     ("Gaza", "Storms flood 103,630 tents, office says", "MENAFN", "REPORTED"),
     ("Manabi", "El Nino floods kill at least one", "Al Jazeera", "REPORTED"),
-    ("Abu Dhabi", "Dunne first Irish F2 champion", "IANS", "REPORTED"),
 ]
 LAND_SPANS = [
     (0, 11, 14), (0, 16, 17), (0, 21, 24), (0, 40, 43), (0, 47, 50),
@@ -243,11 +238,11 @@ PINS = [(62.0, 28.9), (30.5, 50.4), (34.3, 31.5), (56.3, 26.5),
 
 PINS = [(62.0, 28.9), (34.3, 31.5), (12.45, 41.9), (95.0, -35.0),
         (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
-        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (37.1, 36.2),
+        (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (54.4, 24.5),
         (29.0, 2.0)]
 PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (6, 12), 5: (4, -3),
              6: (10, -6), 8: (-10, -6), 9: (-14, -8), 10: (-6, 6),
-             12: (12, -12)}
+             12: (8, 2)}
 def chip_tag(cv, x, y, word, size=9):
     f = F(HEAVY, size)
     wdt = tw(f, word) + 8
@@ -604,6 +599,35 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
                 ex2 = vx + vr + (vr + 3) * math.cos(math.radians(a_))
                 ey2 = vy + vr + (vr + 3) * math.sin(math.radians(a_))
                 d.line([vx + vr, vy + vr, ex2, ey2], fill=INK, width=1)
+    elif kind == "race":  # F1 car + chequered finish banner
+        # rear wing: fin + plane at the back (left)
+        d.rectangle([L + 4, gy - 32, L + 9, gy - 12], fill=DARK)
+        d.rectangle([L - 2, gy - 36, L + 22, gy - 31], fill=DARK)
+        # engine-cover fin sweeping down to the cockpit
+        d.polygon([L + 12, gy - 15, L + 30, gy - 27, L + 42, gy - 15],
+                  fill=DARK)
+        # low body + nose cone to the right
+        d.rectangle([L + 8, gy - 16, L + W_ * 0.60, gy - 7], fill=INK)
+        d.polygon([L + W_ * 0.60, gy - 13, L + W_ * 0.80, gy - 8,
+                   L + W_ * 0.80, gy - 7, L + W_ * 0.60, gy - 7], fill=INK)
+        d.rectangle([L + 10, gy - 12, L + W_ * 0.58, gy - 10], fill=ACCENT)
+        # halo over the cockpit
+        d.arc([L + 32, gy - 26, L + 50, gy - 12], start=180, end=360,
+              fill=INK, width=2)
+        # wheels with pale hubs
+        for wx, wr in ((L + 17, 8), (L + W_ * 0.68, 6)):
+            d.ellipse([wx - wr, gy - 7 - wr, wx + wr, gy - 7 + wr],
+                      fill=DARK)
+            d.ellipse([wx - 2, gy - 9, wx + 2, gy - 5], fill=CREAM)
+        # chequered finish banner, low at the front, clear of the badge
+        fx = L + W_ * 0.84
+        d.line([fx, gy - 26, fx, gy], fill=INK, width=2)
+        for r_ in range(2):
+            for c_ in range(3):
+                if (r_ + c_) % 2 == 0:
+                    d.rectangle([fx + 2 + c_ * 4, gy - 26 + r_ * 4,
+                                 fx + 6 + c_ * 4, gy - 22 + r_ * 4],
+                                fill=INK)
     d.line([x, y + hgt - 6, x + wdt, y + hgt - 6], fill="#101216", width=3)
 
 def place_tag(cv, x, y, place, big):
@@ -749,13 +773,13 @@ def bottom_block(cv, y, box_h):
     d.rectangle([338, y, W - MARGIN, y + 24], fill=NAVY)
     cv.text((350, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
             CREAM, what="brieftitle")
-    note = "20 MORE STORIES - ALL SOURCED"
+    note = "14 MORE STORIES - ALL SOURCED"
     cv.text((W - MARGIN - 12 - tw(F(SANSB, 12), note), y + 6), note,
             F(SANSB, 12), GOLD, what="briefnote")
     # divider line between the two index columns (Ardi's order),
     # centred in the gutter: 4px clear of text on both sides
     d.line([665, y + 28, 665, y + box_h - 2], fill=STATDIV, width=1)
-    fp, fl, fs2 = F(SANSB, 10), F(SANS, 10), F(SANSB, 9)
+    fp, fl, fs2 = F(SANSB, 11), F(SANS, 11), F(SANSB, 10)
     # aligned sub-columns (Ardi's order): places in their own
     # column, headlines all starting at one x, sources right-aligned
     # index sorted by status group (Ardi's order): OFFICIAL,
@@ -772,7 +796,7 @@ def bottom_block(cv, y, box_h):
         colw = 311 if col == 0 else 319
         pw = max(tw(fp, p) for p, _l, _s, _c in items) + 6
         for j, (place, label, srct, chip) in enumerate(items):
-            yy = y + 25 + j * (12 if len(ordered) <= 20 else 10)
+            yy = y + 25 + j * (13 if len(ordered) <= 14 else 12 if len(ordered) <= 20 else 10)
             # place colour = the item's status colour (Ardi's audit
             # order): CONFIRMED green, OFFICIAL blue, REPORTED red,
             # CLAIM ochre - the CHIP_COLORS set
@@ -806,7 +830,7 @@ def footer(cv):
     cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 3), traps, F(SANS, 11),
             NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
-            ("REPORTED", "one outlet")]
+            ("REPORTED", "one outlet"), ("CLAIM", "one side's claim")]
     x = MARGIN
     ly = fy + 20
     for word, dfn in defs:
