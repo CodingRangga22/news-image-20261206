@@ -14,6 +14,8 @@ real-chip legend. Fonts: Noto Serif (display/headlines/stats) + Liberation
 Sans (body/anchor/index).
 """
 import sys
+import os
+import math
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
@@ -325,11 +327,14 @@ def stats(cv, y):
     d.line([MARGIN, y + 64, W - MARGIN, y + 64], fill=RULE, width=1)
     return y + 64
 
-def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine"):
-    """Per-story scene, drawn from primitives in cream ink on the
-    two-tone field. Ardi's rule: the art keeps its top-right
-    corner empty (sky), so the fact badge never covers the
-    picture. Subjects sit centre-left and low."""
+def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
+    """Per-story scene in a flat motion-graphic style: filled
+    silhouettes, layered tones, one red highlight. Instant-read
+    rule (Ardi): a glance at the picture alone must name the
+    story. Keep-out rule (Ardi): the art itself leaves the
+    top-right corner empty - nothing but the background gradient
+    may sit under the red fact badge (badge_w is passed in so
+    scenes can respect the exact badge rectangle)."""
     d = cv.d
     a, b = pal
     ca = tuple(int(a[k:k + 2], 16) for k in (1, 3, 5))
@@ -339,124 +344,265 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine"):
         mix = tuple(round(ca[k] + (cb[k] - ca[k]) * t) for k in range(3))
         d.line([x, y + i, x + wdt, y + i], fill=mix)
     INK = "#f4efe4"
+    DARK = '#%02x%02x%02x' % tuple(int(c * 0.45) for c in ca)
+    MID = '#%02x%02x%02x' % tuple(int((ca[k] + cb[k]) / 2 * 0.8)
+                                  for k in range(3))
     gy = y + hgt - 10  # ground line
-    L = x + wdt * 0.10   # left anchor of the subject
-    W_ = wdt * 0.52      # subject width budget (right side stays sky)
-    H_ = hgt * 0.62      # subject height budget
+    L = x + wdt * 0.08   # subject left anchor
+    W_ = wdt * 0.60      # subject width budget
+    H_ = hgt * 0.66      # subject height budget
     top = gy - H_
-    if kind == "mine":  # derrick tower + truck
-        tx = L + W_ * 0.34
-        d.line([tx - 16, gy, tx, top], fill=INK, width=3)
-        d.line([tx + 16, gy, tx, top], fill=INK, width=3)
-        d.line([tx - 11, gy - H_ * 0.33, tx + 11, gy - H_ * 0.33], fill=INK, width=2)
-        d.line([tx - 6, gy - H_ * 0.62, tx + 6, gy - H_ * 0.62], fill=INK, width=2)
-        d.rectangle([L, gy - 9, L + 24, gy - 2], outline=INK, width=2)
-        d.ellipse([L + 3, gy - 4, L + 9, gy + 2], fill=INK)
-        d.ellipse([L + 16, gy - 4, L + 22, gy + 2], fill=INK)
-        for j in range(3):
-            yy2 = gy - 9 - j * 7
-            d.line([L + W_ * 0.58 + j * 7, yy2, L + W_ + 34 - j * 3, yy2], fill=INK, width=2)
-    elif kind == "dam":  # filled dam wall, spill water, lightning
-        d.polygon([L, gy, L + W_, gy, L + W_ * 0.84, top + 14, L + W_ * 0.16, top + 14], fill=INK)
-        for j in range(3):
-            wx = L + W_ * (0.30 + j * 0.16)
-            d.line([wx, top + 18, wx, gy - 4], fill=pal[0], width=2)
-        bx, by = L + W_ * 0.60, top - 4
-        d.polygon([bx, by, bx - 7, by + 15, bx - 1, by + 15, bx - 6, by + 27], fill=INK)
-    elif kind == "city":  # skyline + burst
-        for j, (bw_, bh_) in enumerate([(16, 0.52), (13, 0.78), (18, 0.40)]):
-            bx = L + j * (W_ / 3)
-            d.rectangle([bx, gy - H_ * bh_, bx + bw_, gy], outline=INK, width=2)
-        sx, sy = L + W_ * 0.30, top + 4
-        for ang in range(0, 360, 45):
-            import math
-            d.line([sx, sy, sx + 11 * math.cos(math.radians(ang)),
-                    sy + 11 * math.sin(math.radians(ang))], fill=INK, width=2)
-    elif kind == "tanker":  # hull, deck, flame, waves
-        d.polygon([L, gy - 14, L + W_, gy - 14, L + W_ * 0.88, gy - 2, L + W_ * 0.10, gy - 2], outline=INK, width=3)
-        d.rectangle([L + W_ * 0.55, gy - 26, L + W_ * 0.72, gy - 14], outline=INK, width=2)
-        for fxr in (0.24, 0.40):  # two flame tongues on the deck
-            fx = L + W_ * fxr
-            d.polygon([fx - 4, gy - 14, fx, gy - 30, fx + 4, gy - 14], fill=INK)
-            d.ellipse([fx - 2, gy - 24, fx + 2, gy - 18], fill=pal[0])
-        for j in range(3):
-            d.arc([L + j * 22, gy + 1, L + 18 + j * 22, gy + 8], 0, 180, fill=INK, width=2)
-    elif kind == "health":  # medical cross in a ring
-        cx0, cy0, r = L + W_ * 0.36, (top + gy) / 2, min(W_, H_) * 0.34
-        d.ellipse([cx0 - r, cy0 - r, cx0 + r, cy0 + r], outline=INK, width=3)
-        d.rectangle([cx0 - 4, cy0 - r * 0.55, cx0 + 4, cy0 + r * 0.55], fill=INK)
-        d.rectangle([cx0 - r * 0.55, cy0 - 4, cx0 + r * 0.55, cy0 + 4], fill=INK)
-    elif kind == "search":  # plane + sonar arcs + sea
-        px_, py_ = L + 6, top + 8
-        d.line([px_, py_ + 8, px_ + 44, py_ + 8], fill=INK, width=3)
-        d.polygon([px_ + 16, py_ + 8, px_ + 26, py_ - 3, px_ + 30, py_ + 8], fill=INK)
-        d.polygon([px_ + 2, py_ + 8, px_ - 5, py_ + 1, px_ + 4, py_ + 8], fill=INK)
-        for rr in (10, 18, 26):
-            d.arc([px_ + 52 - rr, gy - 22 - rr, px_ + 52 + rr, gy - 22 + rr], 300, 60, fill=INK, width=2)
-        for j in range(3):
-            d.arc([L + j * 26, gy - 4, L + 20 + j * 26, gy + 3], 0, 180, fill=INK, width=2)
-    elif kind == "chart":  # rising bars + arrow
-        for gx in range(int(L), int(L + W_), 9):  # dashed mid gridline
-            d.line([gx, gy - H_ * 0.52, gx + 5, gy - H_ * 0.52], fill=INK, width=1)
-        for j, bh_ in enumerate([0.30, 0.52, 0.80]):
-            bx = L + j * (W_ / 3)
-            d.rectangle([bx, gy - H_ * bh_, bx + W_ / 4, gy], outline=INK, width=2)
-        d.line([L, gy - H_ * 0.34, L + W_ * 0.92, top + 4], fill=INK, width=3)
-        d.polygon([L + W_ * 0.92, top + 4, L + W_ * 0.78, top + 5, L + W_ * 0.90, top + 15], fill=INK)
-    elif kind == "fighting":  # buildings + smoke
-        d.rectangle([L, gy - H_ * 0.55, L + 17, gy], outline=INK, width=2)
-        d.rectangle([L + 24, gy - H_ * 0.78, L + 42, gy], outline=INK, width=2)
-        for j, (ox, oy, rr) in enumerate([(4, 0.66, 7), (12, 0.80, 9), (22, 0.94, 11)]):
-            cx0, cy0 = L + ox + 8, gy - H_ * oy
-            d.ellipse([cx0 - rr, cy0 - rr * 0.7, cx0 + rr, cy0 + rr * 0.7], outline=INK, width=2)
-    elif kind == "village":  # two houses + sun
-        for j, (hx, hw_, hh_) in enumerate([(0, 30, 0.42), (40, 24, 0.32)]):
-            d.rectangle([L + hx, gy - H_ * hh_, L + hx + hw_, gy], outline=INK, width=2)
-            d.polygon([L + hx - 3, gy - H_ * hh_, L + hx + hw_ / 2, gy - H_ * hh_ - 10, L + hx + hw_ + 3, gy - H_ * hh_], outline=INK, width=2)
-        d.ellipse([L + W_ * 0.72, top + 2, L + W_ * 0.72 + 13, top + 15], outline=INK, width=2)
-    elif kind == "boat":  # small boat, waves, white cliff
-        d.rectangle([x + 2, top + 6, x + 12, gy], fill=INK)
-        d.polygon([L + 12, gy - 12, L + 12 + W_ * 0.7, gy - 12, L + 12 + W_ * 0.58, gy - 2, L + 12 + W_ * 0.10, gy - 2], outline=INK, width=3)
-        d.line([L + 12 + W_ * 0.36, gy - 12, L + 12 + W_ * 0.36, gy - 26], fill=INK, width=2)
-        for j in range(3):
-            d.arc([L + 8 + j * 24, gy + 1, L + 28 + j * 24, gy + 8], 0, 180, fill=INK, width=2)
-    elif kind == "protest":  # crowd heads + banner
-        d.line([L + 4, gy - 26, L + 4, gy - 8], fill=INK, width=2)
-        d.line([L + W_ * 0.78, gy - 26, L + W_ * 0.78, gy - 8], fill=INK, width=2)
-        d.rectangle([L + 4, gy - 40, L + W_ * 0.78, gy - 26], outline=INK, width=2)
+    if kind == "mine":  # derrick + terraced pit + truck + blast
+        tx = L + W_ * 0.30
         for j in range(4):
-            hx = L + 8 + j * (W_ / 4)
-            d.ellipse([hx, gy - 13, hx + 10, gy - 3], outline=INK, width=2)
-            d.arc([hx - 2, gy - 6, hx + 12, gy + 6], 180, 360, fill=INK, width=2)
-    elif kind == "boats":  # island + two patrol hulls
-        d.arc([L + W_ * 0.18, gy - 26, L + W_ * 0.62, gy + 8], 180, 360, fill=INK, width=3)
-        for j, hx in enumerate([0, W_ * 0.62]):
-            d.polygon([L + hx, gy - 8, L + hx + 26, gy - 8, L + hx + 21, gy - 1, L + hx + 4, gy - 1], outline=INK, width=2)
-            d.line([L + hx + 13, gy - 8, L + hx + 13, gy - 15], fill=INK, width=2)
-    elif kind == "ballot":  # ballot box + paper
-        d.rectangle([L + 6, gy - 22, L + 6 + W_ * 0.62, gy], outline=INK, width=3)
-        d.line([L + 12, gy - 22, L + W_ * 0.56, gy - 22], fill=INK, width=3)
-        px_, py_ = L + W_ * 0.30, top + 4
-        d.rectangle([px_, py_, px_ + 17, py_ + 22], outline=INK, width=2)
-        d.line([px_ + 3, py_ + 11, px_ + 7, py_ + 15], fill=INK, width=2)
-        d.line([px_ + 7, py_ + 15, px_ + 14, py_ + 6], fill=INK, width=2)
-    elif kind == "dove":  # dove on a branch
-        ex = L + W_ * 0.16; ey = gy - H_ * 0.52
-        d.ellipse([ex, ey - 8, ex + W_ * 0.36, ey + 8], outline=INK, width=2)
-        d.ellipse([ex + W_ * 0.32, ey - 14, ex + W_ * 0.46, ey - 3], outline=INK, width=2)
-        d.line([ex + W_ * 0.46, ey - 9, ex + W_ * 0.56, ey - 7], fill=INK, width=2)
-        d.arc([ex + 2, ey - 12, ex + W_ * 0.30, ey + 6], 200, 320, fill=INK, width=2)
-        d.polygon([(ex + 1, ey + 2), (ex - W_ * 0.10, ey + 9), (ex + W_ * 0.08, ey + 10)], outline=INK, width=2)
-        d.line([L - 4, gy - 4, L + W_ * 0.62, gy - 1], fill=INK, width=2)
-    elif kind == "pylon":  # transmission tower + sagging lines
-        tx = L + W_ * 0.42
-        d.line([tx - 13, gy, tx - 3, top + 6], fill=INK, width=2)
-        d.line([tx + 13, gy, tx + 3, top + 6], fill=INK, width=2)
-        d.line([tx - 9, gy - H_ * 0.45, tx + 9, gy - H_ * 0.45], fill=INK, width=2)
-        d.line([tx - 18, top + 6, tx + 18, top + 6], fill=INK, width=2)
-        d.line([tx - 15, top + 14, tx + 15, top + 14], fill=INK, width=2)
-        d.line([tx - 18, top + 6, L - 6, top + 13], fill=INK, width=1)
-        d.line([tx + 18, top + 6, L + W_ + 24, top + 13], fill=INK, width=1)
+            yy2 = gy - 4 - j * 6
+            d.line([L - 6 + j * 9, yy2, L + W_ + 44 - j * 4, yy2],
+                   fill=INK, width=2)
+        d.line([tx - 17, gy, tx, top], fill=INK, width=3)
+        d.line([tx + 17, gy, tx, top], fill=INK, width=3)
+        for f_ in (0.3, 0.55, 0.8):
+            yy2 = gy - H_ * f_
+            hw = 17 * (1 - f_) + 3
+            d.line([tx - hw, yy2, tx + hw, yy2], fill=INK, width=2)
+        d.line([tx - 13, gy - H_ * 0.3, tx + 8, gy - H_ * 0.55],
+               fill=INK, width=1)
+        d.line([tx + 13, gy - H_ * 0.3, tx - 8, gy - H_ * 0.55],
+               fill=INK, width=1)
+        d.ellipse([tx - 4, top - 2, tx + 4, top + 6], outline=INK, width=2)
+        d.line([tx, top + 6, tx, top + 14], fill=INK, width=2)
+        d.rectangle([tx - 5, top + 14, tx + 5, top + 21], outline=INK, width=2)
+        d.rectangle([L - 8, gy - 12, L + 16, gy - 4], outline=INK, width=2)
+        d.polygon([(L + 16, gy - 4), (L + 16, gy - 10), (L + 24, gy - 10),
+                   (L + 27, gy - 4)], outline=INK, width=2)
+        d.ellipse([L - 3, gy - 5, L + 4, gy + 2], fill=INK)
+        d.ellipse([L + 17, gy - 5, L + 24, gy + 2], fill=INK)
+        for gx in (2, 9):
+            d.line([L - 8 + gx, gy - 12, L - 14 + gx, gy - 17],
+                   fill=INK, width=2)
+        bx, by = L + W_ * 0.86, gy - 13
+        for dx, dy in ((0, -8), (6, -5), (8, 0), (6, 5), (0, 8),
+                       (-6, 5), (-8, 0), (-6, -5)):
+            d.line([bx, by, bx + dx, by + dy], fill=ACCENT, width=2)
+        d.ellipse([bx - 2, by - 2, bx + 2, by + 2], fill=ACCENT)
+    elif kind == "city":  # skyline, one tower hit, smoke plume
+        for fx, fh_ in ((0.00, 0.52), (0.16, 0.78), (0.34, 0.62),
+                        (0.50, 0.88), (0.68, 0.58)):
+            bx = L + W_ * fx; bw2 = W_ * 0.15
+            d.rectangle([bx, gy - H_ * fh_, bx + bw2, gy], fill=DARK)
+            for wy in range(int(gy - H_ * fh_) + 5, gy - 6, 9):
+                for wx in (bx + 3, bx + bw2 - 6):
+                    d.rectangle([wx, wy, wx + 3, wy + 4], fill=INK)
+        bx, by = L + W_ * 0.575, gy - H_ * 0.88
+        for dx, dy in ((0, -9), (7, -6), (10, 0), (7, 6), (3, 9),
+                       (-4, 7), (-9, 2), (-6, -6)):
+            d.line([bx, by, bx + dx, by + dy], fill=ACCENT, width=2)
+        d.ellipse([bx - 3, by - 3, bx + 3, by + 3], fill=ACCENT)
+        for sx, sy, sr in ((0.58, 0.95, 7), (0.63, 1.02, 9), (0.68, 1.08, 10)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.6, cx2 + sr, cy2 + sr * 0.6],
+                      fill=MID)
+    elif kind == "dove":  # St Peter's dome + a dove in front
+        r = min(W_ * 0.28, H_ * 0.48)
+        dx0 = L + W_ * 0.28
+        d.pieslice([dx0 - r, gy - 2 * r, dx0 + r, gy], 180, 360, fill=DARK)
+        d.rectangle([dx0 - 3, gy - 2 * r - 7, dx0 + 3, gy - 2 * r + 1],
+                    fill=DARK)
+        d.line([dx0, gy - 2 * r - 13, dx0, gy - 2 * r - 5], fill=INK, width=2)
+        d.line([dx0 - 3, gy - 2 * r - 10, dx0 + 3, gy - 2 * r - 10],
+               fill=INK, width=2)
+        d.rectangle([L - 6, gy - 3, L + W_ * 0.62, gy], fill=DARK)
+        ex = L + W_ * 0.40; ey = gy - H_ * 0.22
+        d.polygon([(ex + 2, ey + 2), (ex - W_ * 0.08, ey + 10),
+                   (ex + W_ * 0.04, ey + 12)], fill=INK)
+        d.ellipse([ex, ey - 11, ex + W_ * 0.27, ey + 11], fill=INK)
+        d.ellipse([ex + W_ * 0.23, ey - 19, ex + W_ * 0.31, ey - 5],
+                  fill=INK)
+        d.polygon([(ex + W_ * 0.31, ey - 14), (ex + W_ * 0.36, ey - 11),
+                   (ex + W_ * 0.31, ey - 8)], fill=ACCENT)
+        d.polygon([(ex + W_ * 0.04, ey - 6), (ex + W_ * 0.16, ey - 16),
+                   (ex + W_ * 0.20, ey - 2), (ex + W_ * 0.09, ey + 4)],
+                  fill=DARK)
+        d.ellipse([ex + W_ * 0.26, ey - 15, ex + W_ * 0.28, ey - 13],
+                  fill=DARK)
+        d.line([L + W_ * 0.10, gy - 5, L + W_ * 0.72, gy - 1],
+               fill=INK, width=2)
+    elif kind == "search":  # airliner silhouette, sonar, search ring
+        px0, py0 = L, top + 3
+        d.ellipse([px0, py0 + 5, px0 + W_ * 0.52, py0 + 13], fill=INK)
+        d.polygon([(px0 + W_ * 0.16, py0 + 8), (px0 + W_ * 0.30, py0 + 20),
+                   (px0 + W_ * 0.40, py0 + 20), (px0 + W_ * 0.34, py0 + 8)],
+                  fill=INK)
+        d.polygon([(px0 + 2, py0 + 6), (px0 - 4, py0 - 2),
+                   (px0 + 6, py0 - 1), (px0 + 10, py0 + 6)], fill=INK)
+        d.polygon([(px0 + W_ * 0.50, py0 + 6), (px0 + W_ * 0.58, py0 - 1),
+                   (px0 + W_ * 0.56, py0 + 7)], fill=INK)
+        for rr in (10, 18, 26):
+            d.arc([px0 + W_ * 0.22 - rr, py0 + 16 - rr // 2,
+                   px0 + W_ * 0.22 + rr, py0 + 16 + rr], 20, 160,
+                  fill=INK, width=2)
+        cx2, cy2, rr = L + W_ * 0.52, gy - 12, 12
+        for a0 in range(0, 360, 45):
+            d.arc([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr],
+                  a0 + 8, a0 + 34, fill=INK, width=2)
+        d.line([cx2 - 4, cy2, cx2 + 4, cy2], fill=ACCENT, width=2)
+        d.line([cx2, cy2 - 4, cx2, cy2 + 4], fill=ACCENT, width=2)
+        for wy in (gy - 4, gy + 2):
+            for wx in range(int(L - 4), int(L + W_ + 30), 16):
+                d.arc([wx, wy - 3, wx + 9, wy + 3], 180, 360,
+                      fill=INK, width=1)
+    elif kind == "chart":  # rising bars, arrow, yen coins
+        bx0 = L + 2
+        d.line([bx0, top + 4, bx0, gy], fill=INK, width=2)
+        d.line([bx0, gy, L + W_ + 26, gy], fill=INK, width=2)
+        for i, fh_ in enumerate((0.30, 0.48, 0.68, 0.92)):
+            bx = bx0 + 8 + i * (W_ * 0.21)
+            d.rectangle([bx, gy - H_ * fh_, bx + W_ * 0.15, gy], fill=INK)
+        pts = [(bx0 + 10, gy - H_ * 0.38), (bx0 + W_ * 0.30, gy - H_ * 0.55),
+               (bx0 + W_ * 0.52, gy - H_ * 0.72), (bx0 + W_ * 0.78, gy - H_ * 1.0)]
+        for i in range(3):
+            d.line([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]],
+                   fill=ACCENT, width=3)
+        ax, ay = pts[-1]
+        d.polygon([(ax, ay), (ax - 10, ay + 1), (ax - 3, ay + 8)], fill=ACCENT)
+        for cx2, cy2 in ((bx0 + 16, top + 8), (bx0 + 40, top + 3)):
+            d.ellipse([cx2 - 8, cy2 - 8, cx2 + 8, cy2 + 8], outline=INK, width=2)
+            cv.text((cx2, cy2 + 1), "\u00a5", F(SANSB, 11), INK,
+                    what="yen", anchor="mm")
+    elif kind == "fighting":  # blocks, smoke plume, muzzle flash
+        for fx, fh_, fw_ in ((0.0, 0.55, 0.20), (0.24, 0.75, 0.22),
+                             (0.50, 0.45, 0.18)):
+            bx = L + W_ * fx
+            d.rectangle([bx, gy - H_ * fh_, bx + W_ * fw_, gy], fill=DARK)
+            for wy in range(int(gy - H_ * fh_) + 4, gy - 5, 8):
+                d.rectangle([bx + 3, wy, bx + 6, wy + 3], fill=INK)
+        for sx, sy, sr in ((0.30, 0.82, 6), (0.38, 0.92, 8),
+                           (0.48, 1.0, 10), (0.58, 1.06, 8)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.62, cx2 + sr, cy2 + sr * 0.62],
+                      fill=MID)
+        fx2, fy2 = L + W_ * 0.80, gy - 10
+        for dx, dy in ((0, -6), (5, -3), (6, 0), (5, 3), (0, 6),
+                       (-5, 3), (-6, 0), (-5, -3)):
+            d.line([fx2, fy2, fx2 + dx, fy2 + dy], fill=ACCENT, width=2)
+        d.line([L + W_ * 0.68, gy - 6, fx2 - 8, fy2 + 2], fill=ACCENT, width=1)
+    elif kind == "village":  # two houses, smoke, tree, sun
+        d.ellipse([L - 2, top + 1, L + 12, top + 15], fill=MID)
+        for hx, hw_, hh_ in ((0.02, 0.30, 0.52), (0.42, 0.34, 0.66)):
+            bx = L + W_ * hx
+            d.rectangle([bx, gy - H_ * hh_, bx + W_ * hw_, gy], fill=DARK)
+            d.polygon([(bx - 3, gy - H_ * hh_),
+                       (bx + W_ * hw_ / 2, gy - H_ * hh_ - 10),
+                       (bx + W_ * hw_ + 3, gy - H_ * hh_)], fill=INK)
+            d.rectangle([bx + W_ * hw_ * 0.4, gy - 12,
+                         bx + W_ * hw_ * 0.6, gy], fill=INK)
+        for sx, sy, sr in ((0.66, 0.78, 4), (0.71, 0.88, 6), (0.77, 0.97, 7)):
+            cx2 = L + W_ * sx; cy2 = gy - H_ * sy
+            d.ellipse([cx2 - sr, cy2 - sr * 0.6, cx2 + sr, cy2 + sr * 0.6],
+                      fill=MID)
+        tx = L + W_ * 0.92
+        d.line([tx, gy, tx, gy - 12], fill=INK, width=2)
+        d.ellipse([tx - 9, gy - 26, tx + 9, gy - 10], fill=DARK)
+    elif kind == "boat":  # boat full of passengers, cliff, waves
+        d.polygon([(x + wdt - 44, gy + 2), (x + wdt - 40, gy - H_ * 0.52),
+                   (x + wdt - 18, gy - H_ * 0.40), (x + wdt - 6, gy - H_ * 0.46),
+                   (x + wdt - 2, gy + 2)], fill=MID)
+        hx = L - 2
+        d.polygon([(hx, gy - 12), (hx + W_ * 0.78, gy - 12),
+                   (hx + W_ * 0.68, gy - 2), (hx + W_ * 0.10, gy - 2)],
+                  fill=INK)
+        d.rectangle([hx + W_ * 0.30, gy - 19, hx + W_ * 0.48, gy - 12],
+                    fill=INK)
+        for i in range(5):
+            px2 = hx + 8 + i * (W_ * 0.13)
+            d.ellipse([px2, gy - 22, px2 + 7, gy - 15], fill=DARK)
+            d.rectangle([px2 + 1, gy - 15, px2 + 6, gy - 12], fill=DARK)
+        for wy in (gy - 1, gy + 4):
+            for wx in range(int(L - 6), int(L + W_ + 26), 15):
+                d.arc([wx, wy - 3, wx + 9, wy + 3], 180, 360,
+                      fill=INK, width=1)
+    elif kind == "protest":  # banner + two rows of crowd + fist
+        bx = L
+        d.rectangle([bx, top + 2, bx + W_ * 0.62, top + 15], fill=INK)
+        d.line([bx + 5, top + 8, bx + W_ * 0.62 - 5, top + 8],
+               fill=ACCENT, width=3)
+        d.line([bx + 4, top + 15, bx + 4, gy - 16], fill=INK, width=2)
+        d.line([bx + W_ * 0.62 - 4, top + 15, bx + W_ * 0.62 - 4, gy - 16],
+               fill=INK, width=2)
+        for row, (cy2, rr) in enumerate(((gy - 24, 5), (gy - 12, 6))):
+            off = 6 if row == 0 else 0
+            for i in range(6):
+                cx2 = L + off + i * (W_ * 0.17)
+                d.ellipse([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr], fill=INK)
+                d.pieslice([cx2 - rr - 2, cy2 + rr - 4, cx2 + rr + 2,
+                            cy2 + rr + 8], 180, 360, fill=INK)
+        fx2 = L + W_ * 0.80
+        d.line([fx2, gy - 8, fx2, gy - 22], fill=INK, width=3)
+        d.ellipse([fx2 - 3, gy - 28, fx2 + 4, gy - 21], fill=INK)
+    elif kind == "boats":  # island + two patrol boats + flag
+        d.arc([L + W_ * 0.16, gy - 24, L + W_ * 0.60, gy + 6],
+              180, 360, fill=DARK, width=3)
+        d.ellipse([L + W_ * 0.30, gy - 27, L + W_ * 0.46, gy - 19], fill=DARK)
+        for hx in (0.0, W_ * 0.60):
+            bx = L + hx
+            d.polygon([(bx, gy - 8), (bx + 30, gy - 8), (bx + 25, gy - 1),
+                       (bx + 5, gy - 1)], fill=INK)
+            d.rectangle([bx + 10, gy - 13, bx + 19, gy - 8], fill=INK)
+            d.line([bx + 24, gy - 8, bx + 24, gy - 18], fill=INK, width=2)
+            d.line([bx + 6, gy + 1, bx + 26, gy + 1], fill=INK, width=1)
+        d.polygon([(L + 24, gy - 18), (L + 31, gy - 16), (L + 24, gy - 14)],
+                  fill=ACCENT)
+        for wx in range(int(L - 4), int(L + W_ + 30), 15):
+            d.arc([wx, gy + 3 - 3, wx + 9, gy + 3 + 3], 180, 360,
+                  fill=INK, width=1)
+    elif kind == "ballot":  # box, checked paper going in, voters
+        bx = L + 2
+        d.rectangle([bx, gy - 24, bx + W_ * 0.60, gy], fill=DARK)
+        d.rectangle([bx, gy - 24, bx + W_ * 0.60, gy - 17], outline=INK, width=2)
+        d.line([bx + 8, gy - 20, bx + W_ * 0.60 - 8, gy - 20],
+               fill=INK, width=3)
+        px_, py_ = bx + W_ * 0.16, top + 1
+        d.rectangle([px_, py_, px_ + 20, py_ + 24], fill=INK)
+        d.line([px_ + 4, py_ + 12, px_ + 8, py_ + 17], fill=ACCENT, width=2)
+        d.line([px_ + 8, py_ + 17, px_ + 16, py_ + 6], fill=ACCENT, width=2)
+        d.rectangle([px_ + 24, py_ + 5, px_ + 40, py_ + 24], outline=INK, width=2)
+        for i in range(3):
+            cx2 = L + W_ * 0.74 + i * 13
+            d.ellipse([cx2, gy - 16, cx2 + 7, gy - 9], fill=INK)
+            d.arc([cx2 - 2, gy - 10, cx2 + 9, gy + 1], 180, 360,
+                  fill=INK, width=2)
+    elif kind == "pylon":  # tower, wires, house with a lit window
+        tx = L + W_ * 0.34
+        d.line([tx - 14, gy, tx - 3, top + 5], fill=INK, width=2)
+        d.line([tx + 14, gy, tx + 3, top + 5], fill=INK, width=2)
+        d.line([tx - 10, gy - H_ * 0.45, tx + 10, gy - H_ * 0.45],
+               fill=INK, width=2)
+        d.line([tx - 8, gy - H_ * 0.72, tx + 8, gy - H_ * 0.72],
+               fill=INK, width=1)
+        d.line([tx - 19, top + 5, tx + 19, top + 5], fill=INK, width=2)
+        d.line([tx - 16, top + 13, tx + 16, top + 13], fill=INK, width=2)
+        d.line([tx - 19, top + 5, tx - 30, top + 12], fill=INK, width=1)
+        d.line([tx + 19, top + 5, tx + 34, top + 11], fill=INK, width=1)
+        for ix in (-19, -10, 10, 19):
+            d.ellipse([tx + ix - 2, top + 5, tx + ix + 2, top + 9], fill=INK)
+        hx = L + W_ * 0.62
+        d.rectangle([hx, gy - 16, hx + 26, gy], fill=DARK)
+        d.polygon([(hx - 3, gy - 16), (hx + 13, gy - 25), (hx + 29, gy - 16)],
+                  fill=INK)
+        d.rectangle([hx + 9, gy - 11, hx + 17, gy - 4], fill=GOLD)
+        d.ellipse([L - 4, top + 1, L + 9, top + 14], fill=MID)
+    elif kind == "health":  # ring + red cross + virus motes
+        cx2, cy2 = L + W_ * 0.34, gy - H_ * 0.48
+        rr = min(W_ * 0.24, H_ * 0.44)
+        d.ellipse([cx2 - rr, cy2 - rr, cx2 + rr, cy2 + rr], outline=INK, width=3)
+        d.rectangle([cx2 - 4, cy2 - rr + 6, cx2 + 4, cy2 + rr - 6], fill=ACCENT)
+        d.rectangle([cx2 - rr + 6, cy2 - 4, cx2 + rr - 6, cy2 + 4], fill=ACCENT)
+        for vx, vy, vr in ((L + 2, top + 2, 6), (L + W_ * 0.66, gy - 14, 7),
+                           (L + W_ * 0.74, top + 8, 5)):
+            d.ellipse([vx, vy, vx + 2 * vr, vy + 2 * vr], outline=INK, width=2)
+            for a_ in range(0, 360, 60):
+                ex2 = vx + vr + (vr + 3) * math.cos(math.radians(a_))
+                ey2 = vy + vr + (vr + 3) * math.sin(math.radians(a_))
+                d.line([vx + vr, vy + vr, ex2, ey2], fill=INK, width=1)
     d.line([x, y + hgt - 6, x + wdt, y + hgt - 6], fill="#101216", width=3)
 
 def place_tag(cv, x, y, place, big):
@@ -469,7 +615,9 @@ def place_tag(cv, x, y, place, big):
 def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     place, cat, badge, head, sup, anchor, chip, pal, why, kind = st
     d = cv.d
-    scene(cv, x, y, wdt, panel_h, pal, num, kind)
+    fb0 = F(HEAVY, 10 if big else 9)
+    scene(cv, x, y, wdt, panel_h, pal, num, kind,
+          badge_w=tw(fb0, badge) + 10)
     d.rectangle([x, y, x + wdt, y + panel_h], outline="#7a7263", width=1)
     # number disc, top-left on the scene: background = the card's
     # own status colour (Ardi's order, superseding the red/navy
@@ -485,8 +633,9 @@ def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     bw_ = tw(fb, badge) + 10
     bx_ = x + wdt - 8 - bw_
     bh_ = (10 if big else 9) + 6
-    d.rectangle([bx_, y + 8, bx_ + bw_, y + 8 + bh_], fill=ACCENT)
-    cv.text((bx_ + 5, y + 10), badge, fb, "#ffffff", what="badge " + badge)
+    if not os.environ.get("NO_BADGE"):
+        d.rectangle([bx_, y + 8, bx_ + bw_, y + 8 + bh_], fill=ACCENT)
+        cv.text((bx_ + 5, y + 10), badge, fb, "#ffffff", what="badge " + badge)
     # kicker: PLACE · CATEGORY in red
     cy = y + panel_h + 3
     cv.text((x + 8, cy), f"{place.upper()} · {cat}", F(SANSB, 11 if big else 10),
