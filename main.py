@@ -161,7 +161,6 @@ DUMMY_CARDS = [
      "Tedros announced it Sunday; WHO's 2 Dec toll was 6,209.",
      "6 Dec \u00b7 Reuters", "CONFIRMED", ("#3e5d3a", "#5f9e57"), "", "health"),
 ]
-CARD_TIMES = {3: "12:00 LOCAL", 6: "04:30 LOCAL", 11: "10:00 GMT"}
 
 # place, label, source, status - audited one by one 6 Dec
 DUMMY_INDEX = [
@@ -642,11 +641,6 @@ def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     cy = y + panel_h + 3
     cv.text((x + 8, cy), f"{place.upper()} · {cat}", F(SANSB, 11 if big else 10),
             ACCENT, what="kicker")
-    tstr = CARD_TIMES.get(num)
-    if tstr:
-        ft = F(SANSB, 11 if big else 10)
-        cv.text((x + wdt - 8 - tw(ft, tstr), cy), tstr, ft, NAVY,
-                what="time")
     cy += 14 if big else 13
     # headline: big serif, no prefix (number is the circle, place the kicker)
     fh = F(SERIF, 21 if big else 15)
