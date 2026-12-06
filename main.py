@@ -466,7 +466,7 @@ def place_tag(cv, x, y, place, big):
     cv.d.rectangle([x, y, x + wdt, y + (10 if big else 9) + 4], fill=ACCENT)
     cv.text((x + 4, y + 2), label, f, "#ffffff", what="tag " + place)
 
-def card(cv, x, y, wdt, st, num, panel_h, big):
+def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     place, cat, badge, head, sup, anchor, chip, pal, why, kind = st
     d = cv.d
     scene(cv, x, y, wdt, panel_h, pal, num, kind)
@@ -542,7 +542,11 @@ def card(cv, x, y, wdt, st, num, panel_h, big):
             cv.text((xx, cy + i * 15), ln, fs, INK, what="why")
         cy += 2 * 15 + 3
     # meta line: date + source at left, status chip at the right end of
-    # the line (winner pattern; Ardi's analysis points 2 and 9)
+    # the line (winner pattern; Ardi's analysis points 2 and 9).
+    # When the row height is known, the meta line is pinned to the
+    # card's bottom edge so every chip in the row sits on one line.
+    if pin_h is not None:
+        cy = y + pin_h - 18
     fch = F(HEAVY, 9)
     chw = tw(fch, chip) + 8
     if tw(F(SANS, 11), anchor) > wdt - chw - 24:
@@ -652,7 +656,7 @@ def footer(cv):
     cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 3), traps, F(SANS, 11),
             NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
-            ("REPORTED", "one outlet"), ("CLAIM", "unverified")]
+            ("REPORTED", "one outlet")]
     x = MARGIN
     ly = fy + 20
     for word, dfn in defs:
@@ -699,7 +703,7 @@ def build(plan, out):
             xx = MARGIN
             for i, st in enumerate(items):
                 wdt = widths[i]
-                card(cv, xx, y, wdt, st, num, ph, big)
+                card(cv, xx, y, wdt, st, num, ph, big, pin_h=row_h)
                 # redraw the box border over the scene's top edges
                 cv.d.rectangle([xx, y, xx + wdt, y + row_h],
                                outline="#7a7263", width=1)
