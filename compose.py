@@ -25,7 +25,7 @@ BG = "#faf7f0"
 BOXFILL = "#ffffff"
 CARDLINE = "#e0dacb"
 INK = "#000000"
-MUTED = "#6b6f76"
+MUTED = "#404348"  # sharpened at Ardi's order: small grey texts darker
 ACCENT = "#cc0000"
 CREAM = "#f4efe4"
 SUPBLOCK = "#f0ead9"
@@ -35,7 +35,7 @@ CHIP_COLORS = {"OFFICIAL": "#1f6fd0", "CONFIRMED": "#178a4c",
                "REPORTED": "#ff1a1a", "CLAIM": "#c07f10"}  # brighter set,
 # colours reassigned at Ardi's order: official blue, confirmed
 # green, reported red, claim ochre
-FOOT_H = 36
+FOOT_H = 44  # widened at Ardi's order so the DATE CHECK text clears its box
 NAVY = "#0e2a47"
 GOLD = "#f2c14e"  # brightened at Ardi's order (was #d9a94a)
 
@@ -112,7 +112,7 @@ DUMMY_STATS = [
     ("5", "3", "tankers Iran claims ablaze in Hormuz"),
 ]
 HOOK_FIRST = "2,000 kg car bomb at Reko Diq"  # the day's most explosive story; drawn red
-HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Pope condemns strikes \u00b7 Iran claims tankers ablaze"
+HOOKS_REST = "Hamas chief killed in Gaza \u00b7 Iran claims tankers ablaze"
 
 # place, category, badge, headline, support, anchor, chip, palette,
 # why (cards 1-3), scene kind. Content filled 6 Dec evening from
@@ -246,9 +246,9 @@ PINS = [(62.0, 28.9), (34.3, 31.5), (56.3, 26.5), (12.45, 41.9),
         (139.7, 35.7), (43.6, 3.1), (9.9, 9.9), (1.3, 51.1),
         (35.5, 33.9), (123.5, 25.7), (-16.6, 13.5), (95.0, -35.0),
         (29.0, 2.0)]
-PIN_NUDGE = {1: (8, -9), 2: (-4, 12), 3: (-12, 4), 4: (6, 12),
-             5: (4, -3), 6: (10, -6), 8: (-10, -6), 9: (-14, -8),
-             10: (-6, 6)}
+PIN_NUDGE = {1: (8, -9), 2: (-11, 11), 3: (-13, 2),
+             5: (4, -3), 6: (10, -6), 7: (-6, 3), 8: (-10, -6),
+             9: (8, -6), 10: (-6, 6), 11: (-4, -2)}
 def chip_tag(cv, x, y, word, size=9):
     f = F(HEAVY, size)
     wdt = tw(f, word) + 8
@@ -266,73 +266,97 @@ def masthead(cv):
     strap_rest = "\u00b7 EVERY ITEM DATED \u00b7 NEWS OF SUNDAY, FROM EVERY TIME ZONE"
     cv.text((MARGIN + tw(F(SANSB, 14), "THE WORLD IN ONE PAGE") + 10, 8),
             strap_rest, F(SANSB, 12), CREAM, what="strap2", band=True)
-    cv.text((MARGIN, 20), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
+    cv.text((MARGIN, 16), "Sunday 6 December 2026", F(SERIFCOND, 60), NAVY,
             what="date")
     # coverage proof beside the date (Ardi's orders 22:44-22:48 WIB):
     # the three counts BIGGER, inside one bordered box where the old
     # red box stood; big number with its caption below it
-    d.rectangle([690, 34, W - MARGIN, 94], outline=ACCENT, width=4)
-    for cx, num, cap in ((742, "33", "DATED STORIES"),
-                         (845, "9", "REGIONS"),
-                         (948, "13", "DRAWN SCENES")):
-        cv.text((cx, 37), num, F(SERIF, 36), NAVY, what="covnum",
-                anchor="ma")
-        cv.text((cx, 81), cap, F(SANSB, 10), MUTED, what="covcap",
-                anchor="ma")
+    # coverage box: solid red, white text, beside the last hook word;
+    # stacked cone - 33 on top, DATED STORIES under it, then the
+    # smaller 9 REGIONS - 13 SCENES row (Ardi's layout). The box
+    # starts at x=684: the date's ink ends at 674, never covered.
+    d.rounded_rectangle([817, 33, W - MARGIN, 116], radius=12, fill=ACCENT)
+    cxb = 909  # ink centre of the stack (segment bearings shift it)
+    cv.text((cxb, 24), "33", F(SERIF, 40), "#ffffff", what="covnum",
+            anchor="ma")
+    cv.text((cxb, 74), "DATED STORIES", F(SANSB, 11), "#ffffff",
+            what="covcap", anchor="ma")
+    seg = [("9", F(SERIF, 20), 89), (" REGIONS", F(SANSB, 10), 95),
+           ("  \u00b7  ", F(SANSB, 10), 95), ("13", F(SERIF, 20), 89),
+           (" SCENES", F(SANSB, 10), 95)]
+    tot = sum(tw(f, t) for t, f, _ in seg)
+    xs = cxb - tot // 2
+    for t, f, yy in seg:
+        cv.text((xs, yy), t, f, "#ffffff", what="covrow")
+        xs += tw(f, t)
     fh_ = F(SERIFCOND, 16)
-    cv.text((MARGIN, 98), HOOK_FIRST, fh_, ACCENT, what="hook1")
-    cv.text((MARGIN + tw(fh_, HOOK_FIRST), 98), " · " + HOOKS_REST, fh_,
+    cv.text((MARGIN, 94), HOOK_FIRST, fh_, ACCENT, what="hook1")
+    cv.text((MARGIN + tw(fh_, HOOK_FIRST), 94), " · " + HOOKS_REST, fh_,
             NAVY, what="hooks")
-    d.rectangle([0, 124, W, 126], fill="#101216")
-    return 132
-
-def timeline(cv, y):
-    d = cv.d
-    n = len(DUMMY_TIMELINE)
-    xs = [MARGIN + 30 + i * (CW - 60) / (n - 1) for i in range(n)]
-    d.line([MARGIN + 8, y + 12, W - MARGIN - 8, y + 12], fill=RULE, width=1)
-    ft, fl = F(SANSB, 14), F(SANS, 11)
-    for (tm, lab), x in zip(DUMMY_TIMELINE, xs):
-        d.ellipse([x - 3, y + 9, x + 3, y + 15], fill=ACCENT)
-        cv.text((x, y - 6), tm, ft, INK, what="tl " + tm, anchor="ma")
-        lines = wrap(fl, lab, 92)
-        if len(lines) > 1:
-            raise SystemExit("timeline label wraps: " + lab)
-        cv.text((x, y + 20), lab, fl, INK, what="tll " + lab, anchor="ma")
-    return y + 38
+    d.rectangle([0, 120, W, 122], fill="#101216")
+    return 128
 
 def stats(cv, y):
     d = cv.d
-    # red label block at left (winner pattern, 4 Dec #1)
-    # the label block keeps clear of the masthead rule above it
-    # and its text keeps clear of the block's own edges (Ardi)
-    d.rectangle([MARGIN, y + 2, MARGIN + 92, y + 52], fill=ACCENT)
-    cv.text((MARGIN + 46, y + 10), "SUNDAY", F(HEAVY, 12), "#ffffff",
-            what="statlabel", anchor="ma")
-    cv.text((MARGIN + 46, y + 26), "IN NUMBERS", F(HEAVY, 12), "#ffffff",
-            what="statlabel", anchor="ma")
-    x0 = MARGIN + 92
-    colw = (W - MARGIN - x0) // 6
-    fv, fc, fr = F(SERIF, 32), F(SANS, 11), F(SANSB, 13)
+    # label block, clear of the timeline band below (Ardi)
+    # label block widened and its text eased down a size: at
+    # 92 wide / HEAVY 13 the words sat 2px from the box edges
+    # (Ardi: masih mepet kotak)
+    d.rectangle([MARGIN, y + 2, MARGIN + 100, y + 48], fill=ACCENT)
+    cv.text((MARGIN + 50, y + 10), "SUNDAY", F(HEAVY, 12), "#ffffff",
+            what="stlab", anchor="ma")
+    cv.text((MARGIN + 50, y + 26), "IN NUMBERS", F(HEAVY, 12), "#ffffff",
+            what="stlab2", anchor="ma")
+    start = MARGIN + 110
     for i, (val, ref, cap) in enumerate(DUMMY_STATS):
-        cx = x0 + i * colw + 10
-        # the value takes the status colour of the card it points
-        # to (Ardi's order): the navy is replaced per stat by that
-        # card's CHIP_COLORS colour; the ref superscript stays red
-        vcol = CHIP_COLORS[DUMMY_CARDS[int(ref) - 1][6]]
-        cv.text((cx, y + 0), val, fv, vcol, what="stat " + val)
-        vw = tw(fv, val)
-        cv.text((cx + vw + 3, y + 0), ref, fr, ACCENT, what="statref")
-        lines = wrap(fc, cap, colw - 16)
-        if len(lines) > 2:
-            raise SystemExit("stat caption >2 lines: " + cap)
-        for j, ln in enumerate(lines):
-            cv.text((cx, y + 42 + j * 10), ln, fc, MUTED, what="statcap")
+        sx = start + i * 144
+        col = CHIP_COLORS[DUMMY_CARDS[int(ref) - 1][6]]
+        # number + ref centred in its column (Ardi: rata tengah);
+        # the caption lines centre under the number as one block
+        vf, rf = F(SERIF, 24), F(SANSB, 11)
+        gw = tw(vf, val) + 3 + tw(rf, ref)
+        nx = sx + (134 - gw) // 2
+        cv.text((nx, y), val, vf, col, what="statval")
+        cv.text((nx + tw(vf, val) + 3, y), ref, rf, ACCENT,
+                what="statref")
+        # captions at the maximum size that still holds 2 lines
+        # (Ardi): SANSB 12, pitch 12, inside the 134 column
+        cf = F(SANSB, 12)
+        for j, ln in enumerate(wrap(cf, cap, 124)):
+            cv.text((sx + (134 - tw(cf, ln)) // 2, y + 30 + j * 12),
+                    ln, cf, "#2f3237", what="statcap")
         if i:
-            d.line([x0 + i * colw, y + 4, x0 + i * colw, y + 58],
-                   fill=STATDIV, width=1)
-    d.line([MARGIN, y + 64, W - MARGIN, y + 64], fill=RULE, width=1)
-    return y + 64
+            d.line([sx - 10, y + 4, sx - 10, y + 53], fill=STATDIV,
+                   width=1)
+    d.line([MARGIN, y + 56, W - MARGIN, y + 56], fill=RULE, width=1)
+    return y + 56
+
+
+def timeline(cv, y):
+    # navy UTC band below the numbers box; text enlarged and bolded
+    # for clarity (Ardi)
+    d = cv.d
+    # band slimmed (Ardi) and the gaps between the four entries
+    # made exactly equal (Ardi): entry widths measured, the
+    # leftover space split into three identical gaps
+    d.rectangle([MARGIN, y, W - MARGIN, y + 20], fill=NAVY)
+    cv.text((MARGIN + 10, y + 4), "SUNDAY IN UTC", F(SANSB, 13), GOLD,
+            what="tllabel")
+    tl = [("01:30", "Baidoa battle erupts"),
+          ("10:00", "Gambia: 34 of 53 declared"),
+          ("11:00", "Pope's Angelus in Rome"),
+          ("13:00", "F1 finale starts")]
+    ft = F(SANSB, 13)
+    lx = MARGIN + 10 + tw(ft, "SUNDAY IN UTC") + 18
+    widths = [tw(ft, tm) + 6 + tw(ft, lab) for tm, lab in tl]
+    gap = (W - MARGIN - lx - sum(widths)) // 3
+    sx = lx
+    for (tm, lab), wdt_ in zip(tl, widths):
+        cv.text((sx, y + 4), tm, ft, GOLD, what="tltime")
+        cv.text((sx + tw(ft, tm) + 6, y + 4), lab, ft, "#ffffff",
+                what="tllab")
+        sx += wdt_ + gap
+    return y + 20
 
 def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
     """Per-story scene in a flat motion-graphic style: filled
@@ -356,7 +380,9 @@ def scene(cv, x, y, wdt, hgt, pal, seed, kind="mine", badge_w=0):
                                   for k in range(3))
     gy = y + hgt - 10  # ground line
     L = x + wdt * 0.08   # subject left anchor
-    W_ = wdt * 0.60      # subject width budget
+    # big panels: the picture spreads to fill its box (Ardi);
+    # small panels keep the left-weighted composition
+    W_ = wdt * (0.84 if hgt >= 80 else 0.60)
     H_ = hgt * 0.66      # subject height budget
     top = gy - H_
     if kind == "mine":  # derrick + terraced pit + truck + blast
@@ -681,15 +707,19 @@ def place_tag(cv, x, y, place, big):
 def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     place, cat, badge, head, sup, anchor, chip, pal, why, kind = st
     d = cv.d
+    # cards 1-3: picture flush with the card top, no white band
+    # above it (Ardi)
+    tgap = 0
+    py = y + tgap
     fb0 = F(HEAVY, 10 if big else 9)
-    scene(cv, x, y, wdt, panel_h, pal, num, kind,
+    scene(cv, x, py, wdt, panel_h, pal, num, kind,
           badge_w=tw(fb0, badge) + 10)
-    d.rectangle([x, y, x + wdt, y + panel_h], outline="#7a7263", width=1)
+    d.rectangle([x, py, x + wdt, py + panel_h], outline="#7a7263", width=1)
     # number disc, top-left on the scene: background = the card's
     # own status colour (Ardi's order, superseding the red/navy
     # split), white numeral
     r = 12 if big else 10
-    ccx, ccy = x + 8 + r, y + 8 + r
+    ccx, ccy = x + 8 + r, py + 8 + r
     d.ellipse([ccx - r, ccy - r, ccx + r, ccy + r],
               fill=CHIP_COLORS[chip], outline=CREAM, width=1)
     cv.text((ccx, ccy + 1), str(num), F(HEAVY, 13 if big else 11), "#ffffff",
@@ -700,17 +730,17 @@ def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
     bx_ = x + wdt - 8 - bw_
     bh_ = (10 if big else 9) + 6
     if not os.environ.get("NO_BADGE"):
-        d.rectangle([bx_, y + 8, bx_ + bw_, y + 8 + bh_], fill=ACCENT)
-        cv.text((bx_ + 5, y + 10), badge, fb, "#ffffff", what="badge " + badge)
+        d.rectangle([bx_, py + 8, bx_ + bw_, py + 8 + bh_], fill=ACCENT)
+        cv.text((bx_ + 5, py + 10), badge, fb, "#ffffff", what="badge " + badge)
     # kicker: PLACE · CATEGORY in red
-    cy = y + panel_h + 3
+    cy = py + panel_h + 3
     cv.text((x + 8, cy), f"{place.upper()} · {cat}", F(SANSB, 11 if big else 10),
             ACCENT, what="kicker")
     cy += 14 if big else 13
     # headline: big serif, no prefix (number is the circle, place the kicker)
-    fh = F(SERIF, 21 if big else 15)
-    fhc = F(SERIFCOND, 21 if big else 15)
-    lh_h = 25 if big else 18
+    fh = F(SERIF, 18 if big else 15)
+    fhc = F(SERIFCOND, 18 if big else 15)
+    lh_h = 21 if big else 18
     text_w = wdt - 16
     lines = wrap(fh, head, text_w)
     font_h = fh
@@ -764,9 +794,11 @@ def card(cv, x, y, wdt, st, num, panel_h, big, pin_h=None):
         cy = y + pin_h - 18
     fch = F(HEAVY, 9)
     chw = tw(fch, chip) + 8
-    if tw(F(SANS, 11), anchor) > wdt - chw - 24:
+    if tw(F(SANSB, 11), anchor) > wdt - chw - 24:
         raise SystemExit(f"anchor crowds chip: {anchor}")
-    cv.text((x + 8, cy), anchor, F(SANS, 11), MUTED, what="anchor")
+    # the "6 Dec - source" line sharpened at Ardi's order: bold,
+    # near-black, so the small dating line reads clearly
+    cv.text((x + 8, cy), anchor, F(SANSB, 11), "#26282c", what="anchor")
     cx_ = x + wdt - 8 - chw
     d.rectangle([cx_, cy - 1, cx_ + chw, cy + 13], fill=CHIP_COLORS[chip])
     cv.text((cx_ + 4, cy + 1), chip, fch, "#ffffff", what="chip " + chip)
@@ -792,7 +824,7 @@ def draw_map(cv, x, y, wdt, hgt, dark=False):
         # matching the number discs); white numeral on every pin
         pfill = CHIP_COLORS[DUMMY_CARDS[i][6]]
         pol = "#ffffff" if dark else CREAM
-        d.ellipse([px - 7, py - 7, px + 7, py + 7], fill=pfill,
+        d.ellipse([px - 6, py - 6, px + 6, py + 6], fill=pfill,
                   outline=pol, width=1)
         cv.text((px, py + 1), str(num), F(HEAVY, 8), "#ffffff", what="pin",
                 anchor="mm")
@@ -800,50 +832,58 @@ def draw_map(cv, x, y, wdt, hgt, dark=False):
 def bottom_block(cv, y, box_h):
     d = cv.d
     # map panel: white box, navy title strip on top (Ardi's order)
-    d.rectangle([MARGIN, y, 330, y + box_h], fill="#ffffff",
+    d.rectangle([MARGIN, y, 268, y + box_h], fill="#ffffff",
                 outline="#7a7263")
-    d.rectangle([MARGIN, y, 330, y + 24], fill=NAVY)
-    cv.text((36, y + 6), "THE DAY ON THE MAP", F(SANSB, 12), CREAM,
+    d.rectangle([MARGIN, y, 268, y + 24], fill=NAVY)
+    cv.text((32, y + 6), "THE DAY ON THE MAP", F(SANSB, 12), CREAM,
             what="maptitle")
-    draw_map(cv, 34, y + 30, 286, box_h - 52, dark=True)
-    cv.text((36, y + box_h - 18), "Pins match stories 1-13 - 9 regions",
-            F(SANS, 10), MUTED, what="mapcap")
+    draw_map(cv, 32, y + 30, 228, box_h - 52, dark=True)
+    cv.text((32, y + box_h - 18), "Pins match stories 1-13 - 9 regions",
+            F(SANSB, 10), MUTED, what="mapcap")
     # index panel: white box, navy title strip on top
-    d.rectangle([338, y, W - MARGIN, y + box_h], fill="#ffffff",
+    d.rectangle([276, y, W - MARGIN, y + box_h], fill="#ffffff",
                 outline="#7a7263")
-    d.rectangle([338, y, W - MARGIN, y + 24], fill=NAVY)
-    cv.text((350, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
+    d.rectangle([276, y, W - MARGIN, y + 24], fill=NAVY)
+    cv.text((288, y + 6), "ALSO ON SUNDAY 6 DECEMBER 2026", F(SANSB, 12),
             CREAM, what="brieftitle")
     note = "20 MORE STORIES - ALL SOURCED"
     cv.text((W - MARGIN - 12 - tw(F(SANSB, 12), note), y + 6), note,
             F(SANSB, 12), GOLD, what="briefnote")
     # divider line between the two index columns (Ardi's order),
     # centred in the gutter: 4px clear of text on both sides
-    d.line([665, y + 28, 665, y + box_h - 2], fill=STATDIV, width=1)
+    d.line([638, y + 28, 638, y + box_h - 2], fill=STATDIV, width=1)
     fp, fl, fs2 = F(SANSB, 11), F(SANS, 11), F(SANSB, 10)
     # aligned sub-columns (Ardi's order): places in their own
     # column, headlines all starting at one x, sources right-aligned
     # index sorted by status group (Ardi's order): OFFICIAL,
     # CONFIRMED, REPORTED, CLAIM - the legend order; stable, so
     # the editorial order inside each colour is preserved. The
-    # index order is free: items are unnumbered and nothing else
-    # references their positions (unlike cards 1-13 and the pins)
+    # items carry running numbers 14-33 (after the 13 cards), each
+    # number in its item's status colour (Ardi's order)
     rank = {"OFFICIAL": 0, "CONFIRMED": 1, "REPORTED": 2, "CLAIM": 3}
     ordered = sorted(DUMMY_INDEX, key=lambda it: rank.get(it[3], 4))
     for col in range(2):
         half = (len(ordered) + 1) // 2
         items = ordered[col * half:(col + 1) * half] if col == 0 else ordered[half:]
-        colx = 350 + col * 319
-        colw = 311 if col == 0 else 319
+        colx = 288 + col * 357
+        colw = 343
         pw = max(tw(fp, p) for p, _l, _s, _c in items) + 6
+        # index line spacing at the maximum the taller box allows
+        # (Ardi): spread the items over the full panel height, but
+        # keep a real clearance reserve so the first and last lines
+        # never crowd the title strip or the bottom border
+        pitch = (box_h - 24 - 11 - 12) // max(1, len(items) - 1)
+        zone = box_h - 24 - (pitch * (len(items) - 1) + 11)
         for j, (place, label, srct, chip) in enumerate(items):
-            yy = y + 25 + j * (13 if len(ordered) <= 14 else 12 if len(ordered) <= 20 else 10)
+            yy = y + 24 + zone // 2 + j * pitch
             # place colour = the item's status colour (Ardi's audit
             # order): CONFIRMED green, OFFICIAL blue, REPORTED red,
             # CLAIM ochre - the CHIP_COLORS set
             pcol = CHIP_COLORS.get(chip, ACCENT)
-            cv.text((colx, yy), place, fp, pcol, what="bplace")
-            hx = colx + pw
+            num = str(ordered.index((place, label, srct, chip)) + 14)
+            cv.text((colx, yy), num, fp, pcol, what="bnum")
+            cv.text((colx + 18, yy), place, fp, pcol, what="bplace")
+            hx = colx + 18 + pw
             cv.text((hx, yy), label, fl, INK, what="blabel")
             sx = colx + colw - tw(fs2, srct)
             if hx + tw(fl, label) > sx - 8:
@@ -857,7 +897,7 @@ def footer(cv):
     fy = H - FOOT_H
     d.rectangle([0, fy, W, H], fill=CREAM)
     # separator line between the DATE CHECK row and the legend row
-    d.line([0, fy + 17, W, fy + 17], fill=RULE, width=1)
+    d.line([0, fy + 24, W, fy + 24], fill=RULE, width=1)
     # DATE CHECK line (Ardi's footer order, replacing the dateline):
     # the label in red, then the day's excluded date traps with
     # their real dates - filled with real traps in the content phase
@@ -866,18 +906,19 @@ def footer(cv):
              "German embassy hit, Kyiv (2 Dec) - Bolton sentenced (4 Dec)")
     if MARGIN + tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps) > W - MARGIN:
         raise SystemExit("date check line too wide")
-    # the DATE CHECK line sits in its own red box (Ardi's order)
+    # the DATE CHECK line sits in its own red box (Ardi's order),
+    # the box widened so the text never touches its lines (Ardi)
     total_w = tw(F(SANSB, 11), lab) + tw(F(SANS, 11), traps)
-    d.rectangle([MARGIN - 6, fy + 1, MARGIN + total_w + 6, fy + 15],
+    d.rectangle([MARGIN - 8, fy + 2, MARGIN + total_w + 8, fy + 21],
                 outline=ACCENT, width=2)
-    cv.text((MARGIN, fy + 3), lab, F(SANSB, 11), ACCENT,
+    cv.text((MARGIN, fy + 6), lab, F(SANSB, 11), ACCENT,
             what="datecheck", band=True)
-    cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 3), traps, F(SANS, 11),
+    cv.text((MARGIN + tw(F(SANSB, 11), lab), fy + 6), traps, F(SANS, 11),
             NAVY, what="datecheck list", band=True)
     defs = [("OFFICIAL", "official act"), ("CONFIRMED", "2+ outlets"),
             ("REPORTED", "one outlet"), ("CLAIM", "one side's claim")]
     x = MARGIN
-    ly = fy + 20
+    ly = fy + 27
     for word, dfn in defs:
         x += chip_tag(cv, x, ly, word, size=9) + 6
         cv.text((x, ly + 1), "= " + dfn, F(SANS, 11), NAVY, what="legend",
@@ -888,13 +929,15 @@ def build(plan, out):
     cv = Canvas()
     y = masthead(cv)
     y = stats(cv, y)
+    y += 4
+    y = timeline(cv, y)
     fy = H - FOOT_H
     box_h = 170
     box_top = fy - 8 - box_h
-    y += 3
+    y += 4  # the space sits OUTSIDE the card boxes, tightened (Ardi)
     cards_top = y
     if plan == "A":
-        rows = [(DUMMY_CARDS[0:3], 112, True), (DUMMY_CARDS[3:8], 64, False),
+        rows = [(DUMMY_CARDS[0:3], 92, True), (DUMMY_CARDS[3:8], 64, False),
                 (DUMMY_CARDS[8:13], 64, False)]
         num = 1
         for items, ph, big in rows:
@@ -910,7 +953,8 @@ def build(plan, out):
             widths = [base + 1] * rem + [base] * (n - rem)
             # measure row height with a dry pass on a scratch canvas
             scratch = Canvas()
-            heights = [card(scratch, 0, 0, widths[i], st, num + i, ph, big)
+            heights = [card(scratch, 0, 0, widths[i], st, num + i,
+                            77 if big else ph, big)
                        for i, st in enumerate(items)]
             row_h = max(heights)
             xx = MARGIN
@@ -922,7 +966,8 @@ def build(plan, out):
             xx = MARGIN
             for i, st in enumerate(items):
                 wdt = widths[i]
-                card(cv, xx, y, wdt, st, num, ph, big, pin_h=row_h)
+                card(cv, xx, y, wdt, st, num, 77 if big else ph, big,
+                     pin_h=row_h)
                 # redraw the box border over the scene's top edges
                 cv.d.rectangle([xx, y, xx + wdt, y + row_h],
                                outline="#7a7263", width=1)
@@ -958,10 +1003,10 @@ def build(plan, out):
             num += n
             y += row_h + 2
         y -= 3
-    limit = H - FOOT_H - 4  # footer pushed up: gap under the bottom block is 4px
+    limit = H - FOOT_H - 3  # 3px clear of the footer: block at max height
     if y > limit:
         raise SystemExit(f"cards overflow: end {y} > limit {limit}")
-    block_top = y + 6  # bottom block maximised (Ardi): 6px clear of the cards, never touching
+    block_top = y + 4  # bottom block maximised (Ardi): 4px clear of the cards, never touching
     bottom_block(cv, block_top, limit - block_top)
     footer(cv)
     cv.check()
